@@ -294,7 +294,16 @@
     ov.className = same ? 'no-anim' : '';
     ov.innerHTML = overlayHTML(game);
     const panel = ov.querySelector('.panel');
-    if (panel && same) panel.scrollTop = prevScroll;
+    if (panel && same) {
+      panel.scrollTop = prevScroll;
+      /* 同模态重绘（切 tab / 选槽 / 购买 / 刷新）：只给内容层一次柔和淡入，
+         panel 自身仍受 no-anim 约束不重播弹入，避免「整页又弹一次」也避免硬切。 */
+      for (const child of panel.children) {
+        child.classList.remove('m3e-content-in');
+        void child.offsetWidth;
+        child.classList.add('m3e-content-in');
+      }
+    }
     lastModal = game.modal;
     document.body.classList.add('modal-open');
     if (FW.Widgets) FW.Widgets.mount(ov);   // 按钮组挤压 / 滑块 / 开关 / 波形 / 预览球

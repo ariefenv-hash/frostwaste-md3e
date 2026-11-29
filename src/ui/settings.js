@@ -25,7 +25,7 @@
       sparkleDensity: 1.05, ripple: true, stretch: true, wallpaper: null,
       wallpaperBlur: 18, wallpaperDim: 0.72,
       audioVolume: 1, muted: false, vibrate: true, uiSound: true,
-      reducedOverride: null, customHex: null,
+      reducedOverride: null, customHex: null, onlineFonts: true,
     };
     for (const k in d) if (s[k] === undefined) s[k] = d[k];
   }
@@ -75,6 +75,8 @@
   function commit(patch, opts) {
     ensureDefaults();
     Object.assign(st(), patch);
+    /* 在线中文字体开关：即时装卸 CDN link，不重建主题、不重播动画 */
+    if ('onlineFonts' in patch && FW.Fonts) FW.Fonts.setEnabled(patch.onlineFonts);
     writeInstant();
     if (!opts || opts.build !== false) scheduleBuild();
     uiBeep();
@@ -191,7 +193,10 @@
       + '<p>大圆角、容器形变与 spring 动效是 M3 Expressive 的核心；两档滑块可一路调到克制或张扬。</p>'
       + sl('fontScale', '界面字号', '全局 typescale 缩放', 0.82, 1.34, 0.02, '×')
       + sl('shapeScale', '形状幅度', '圆角倍率：1 = Expressive 默认', 0.45, 1.6, 0.05, '×')
-      + sl('motionScale', '动效时长', 'spring / emphasized 时长倍率', 0.4, 1.7, 0.05, '×')
+      + sl('motionScale', '动效时长', '平滑 decelerate 时长倍率', 0.4, 1.7, 0.05, '×')
+      + '<div class="m3e-note" style="margin-top:8px">字体 · <b>航志宋韵</b>：屏显臻宋标题 / 霞鹜文楷正文 / '
+      + 'Google Sans Code 数字坐标（本地离线可用）。在线中文 CDN 不可达时自动回退系统宋楷。</div>'
+      + sw('onlineFonts', '在线中文字体', '关闭后只用系统宋楷兜底，适合完全离线 / 弱网')
       + '</div>'
       + '<div class="m3e-card" data-coord="RIPPLE · 450/375/7000"><h3>涟漪与粒子<span class="ledger-no">04 / 04</span></h3>'
       + '<p>Framework RippleShader 真移植：450ms enter / 375ms exit / 7000ms noise、'
@@ -303,6 +308,13 @@
     const keepScroll = same ? body.scrollTop : 0;
     body.innerHTML = (TABS.find(x => x.k === activeTab) || TABS[0]).fn();
     body.scrollTop = keepScroll;
+    /* 切页签：内容淡入 200ms（只淡入 + 5px 微移，不缩放不旋转），
+       取代 innerHTML 替换后的硬切；同页签改设置不重播，避免拖滑块一直闪。 */
+    if (!same) {
+      body.classList.remove('m3e-content-in');
+      void body.offsetWidth;   // 强制回流，保证连续切页签也能重播
+      body.classList.add('m3e-content-in');
+    }
     lastTab = activeTab;
     if (FW.M3EControls) FW.M3EControls.mountAll(shell);
     syncLabels();

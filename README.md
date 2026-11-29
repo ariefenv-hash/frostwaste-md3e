@@ -128,3 +128,14 @@ APK：https://github.com/ariefenv-hash/frostwaste-md3e/releases/download/apk-lat
 - **绘制优化**：Path2D 形状缓存 + 扁平纯色填充，零 gradient / 零 drawImage / 零高频
   save-restore；同条件 150 敌人 median 2.0ms（旧版 2.2ms）。
 - 复盘与「性能基准必须先确认对象真的被画出来」见 `设计决策说明.md` 第八节。
+
+### 补充：航志宋韵字体 + 平滑动画（第十三轮）
+
+- **字体**：屏显臻宋标题 / 霞鹜文楷正文 / Google Sans Code 数字坐标，
+  取自 `md3e-try` 第 39 轮在线字体馆 42 项（用户从 4 组里裁决）。
+  Google Sans Code latin 分片已本地化（APK 离线可用）；中文 CDN 全部动态注入、
+  失败静默回退系统宋楷，零阻塞式外链 link（石墨工坊白屏纪律）。
+  设置页可一键关掉在线中文字体。
+- **动画**：spring 去 1.12 过冲改单调 decelerate；弹入去掉同步圆角形变、
+  scale 与 rotate；六套散乱时长统一为 160/300/460/200ms；
+  切页签与同模态重绘给内容层 200ms 柔和淡入，既不再整页重播弹入也不硬切。

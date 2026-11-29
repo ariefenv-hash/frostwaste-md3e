@@ -3,6 +3,9 @@
    但加载顺序、CSS、打包与产物 hash 全部由 Vite 接管；file:// 双轨已移除。 */
 import './styles/m3e.css';
 
+/* 航志宋韵：动态注入字体 CSS，不阻塞 module 挂载（石墨工坊白屏纪律） */
+import './theme/fonts.js';
+
 import './core/config.js';
 import './theme/identity.js';
 import './core/rng.js';

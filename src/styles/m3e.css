@@ -59,13 +59,19 @@
   --m3e-state-dragged: 0.16;
 
   /* ---- 动效：Expressive spring / emphasized ---- */
-  --m3e-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  /* 平滑化：旧 spring 是 cubic-bezier(...,1.12) 会越过终点再回弹，
+     用在按钮形变 / 弹入 / toast 上就是「弹一下」的突兀感。
+     三档统一成单调 decelerate（M3 emphasized / standard 同源），
+     末端柔和收住，不越界、不回弹；motionScale 仍然全局可调。 */
+  --m3e-ease-standard:   cubic-bezier(0.2, 0, 0, 1);
   --m3e-ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
-  --m3e-ease-spring: cubic-bezier(0.2, 0.9, 0.25, 1.12);
-  --m3e-ease-legacy: cubic-bezier(0.4, 0, 0.2, 1);
-  --m3e-dur-short: calc(120ms * var(--m3e-motion-scale));
-  --m3e-dur-medium: calc(280ms * var(--m3e-motion-scale));
-  --m3e-dur-long: calc(520ms * var(--m3e-motion-scale));
+  --m3e-ease-spring:     cubic-bezier(0.22, 0.61, 0.21, 1);
+  --m3e-ease-legacy:     cubic-bezier(0.4, 0, 0.2, 1);
+  --m3e-dur-short: calc(160ms * var(--m3e-motion-scale));
+  --m3e-dur-medium: calc(300ms * var(--m3e-motion-scale));
+  --m3e-dur-long: calc(460ms * var(--m3e-motion-scale));
+  /* 内容切换：只淡入 + 极短位移，不缩放不旋转，避免整页「跳一下」 */
+  --m3e-dur-swap: calc(200ms * var(--m3e-motion-scale));
 
   /* ---- 高度 ---- */
   /* 扁平化：M3E 用 surface-container 分层，不再用投影表现层级。
@@ -77,12 +83,16 @@
   --m3e-on-filled: #0A0E0F;
   --m3e-on-tonal: #F5F8F8;
 
-  /* ---- 排版：M3 typescale（Roboto Flex 可变轴由系统字体栈近似，零外部请求） ---- */
-  --font-display: "Roboto Flex", "SF Pro Display", system-ui, -apple-system,
-                  "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
-  --font-sans: system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB",
-               "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
-  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  /* ---- 航志宋韵（资源仓 md3e-try 第 39 轮在线字体馆 · 用户裁决） ----
+     标题=屏显臻宋 / 正文=霞鹜文楷 / 数字坐标=Google Sans Code。
+     每一层都带系统宋楷兜底：CDN 不可达或 APK 离线时仍有书卷气，绝不留白字。
+     字体 CSS 全部由 fonts.js 动态注入，不阻塞 module 挂载（石墨工坊白屏纪律）。 */
+  --font-display: "Clear Han Serif", "Songti SC", "STSong", "Noto Serif CJK SC",
+                  "Source Han Serif SC", "SimSun", "PingFang SC", serif;
+  --font-sans: "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif CJK SC",
+               "Songti SC", system-ui, -apple-system, "PingFang SC", sans-serif;
+  --font-mono: "Google Sans Code", ui-monospace, "SF Mono", "JetBrains Mono",
+               Menlo, Consolas, monospace;
   --fs-display: calc(38px * var(--m3e-font-scale));
   --fs-headline: calc(26px * var(--m3e-font-scale));
   --fs-title: calc(19px * var(--m3e-font-scale));
@@ -128,6 +138,19 @@ body.using-pointer :focus-visible { outline: none; }
 /* 同模态 / 同对话框内重绘：不再重播 emphasized 弹入 */
 #overlay.no-anim, #overlay.no-anim .panel,
 .m3e-dialog.no-anim { animation: none !important; }
+
+/* 内容区切换：只淡入、不缩放不位移整页，避免 innerHTML 替换后的「硬切」。
+   由 settings.render / ui.renderOverlay 在替换内容后挂到内容容器上。 */
+@keyframes m3e-content-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to   { opacity: 1; transform: none; }
+}
+.m3e-content-in {
+  animation: m3e-content-in var(--m3e-dur-swap) var(--m3e-ease-emphasized) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .m3e-content-in { animation: none !important; }
+}
 
 /* ==========================================================================
    壁纸层（动态取色时同步作为背景）
@@ -222,7 +245,7 @@ body.has-wallpaper #game { opacity: .90; }
   position: absolute; inset: 0 auto 0 0; width: 0%;
   border-radius: var(--r-full);
   background: var(--md-sys-color-primary);
-  transition: width 180ms var(--m3e-ease-standard);
+  transition: width var(--m3e-dur-medium) var(--m3e-ease-standard);
 }
 .bar .fill.hp { background: var(--md-sys-color-error); }
 .bar .fill.sh { background: var(--md-sys-color-primary); }
@@ -283,7 +306,7 @@ body.has-wallpaper #game { opacity: .90; }
   color: var(--md-sys-color-primary); font-weight: 900;
 }
 #log > div.ok { color: var(--md-sys-color-primary-container); }
-@keyframes m3e-snack { from { opacity: 0; transform: translateX(22px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes m3e-snack { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
 
 .mmwrap {
   position: absolute; right: 14px; top: calc(74px + env(safe-area-inset-top));
@@ -310,7 +333,7 @@ body.has-wallpaper #game { opacity: .90; }
   box-shadow: var(--m3e-elev-2);
   animation: m3e-pop var(--m3e-dur-long) var(--m3e-ease-spring) both;
 }
-@keyframes m3e-pop { from { opacity: 0; transform: scale(.6) rotate(-6deg); } to { opacity: 1; transform: none; } }
+@keyframes m3e-pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 #toast {
   position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom));
@@ -342,7 +365,7 @@ body.has-wallpaper #game { opacity: .90; }
   animation: m3e-beacon 1.25s var(--m3e-ease-standard) infinite;
 }
 @keyframes m3e-beacon { 0%,100% { opacity: .28; } 50% { opacity: 1; } }
-@keyframes m3e-toast { from { opacity: 0; transform: translateY(16px) scale(.92); } to { opacity: 1; transform: none; } }
+@keyframes m3e-toast { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
 /* ==========================================================================
    按钮 / FAB / Chip —— filled / tonal / outlined / text 全套
@@ -460,7 +483,7 @@ body.has-wallpaper #game { opacity: .90; }
   margin: -24px 0 0 -24px; border-radius: var(--r-full);
   background: var(--md-sys-color-primary);
   box-shadow: var(--m3e-elev-2);
-  transition: transform 90ms var(--m3e-ease-standard), border-radius var(--m3e-dur-medium) var(--m3e-ease-spring);
+  transition: transform var(--m3e-dur-short) var(--m3e-ease-standard), border-radius var(--m3e-dur-medium) var(--m3e-ease-spring);
 }
 #stick:active #stickKnob { border-radius: var(--r-m); transform: scale(1.16); }
 .tbtns {
@@ -498,8 +521,10 @@ body.has-wallpaper #game { opacity: .90; }
   animation: m3e-dialog var(--m3e-dur-long) var(--m3e-ease-spring) both;
 }
 @keyframes m3e-dialog {
-  from { opacity: 0; transform: translateY(26px) scale(.93); border-radius: var(--r-s); }
-  to { opacity: 1; transform: none; border-radius: var(--r-xl); }
+  /* 不再同时动 border-radius：形状形变与位移错拍是「弹入很冲」的主因。
+     只做柔和淡入 + 小位移，圆角一上来就是终态。 */
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
 }
 .panel::-webkit-scrollbar { width: 8px; }
 .panel::-webkit-scrollbar-thumb { background: var(--md-sys-color-outline-variant); border-radius: 8px; }
@@ -626,7 +651,7 @@ h3 { font-size: var(--fs-title); margin: 18px 0 8px; }
   background: var(--md-sys-color-on-surface);
   opacity: 0; pointer-events: none;
   transform: translate(var(--gw-state-x, 0px), -50%);
-  transition: opacity 130ms var(--m3e-ease-standard), transform 180ms var(--m3e-ease-spring);
+  transition: opacity var(--m3e-dur-short) var(--m3e-ease-standard), transform var(--m3e-dur-medium) var(--m3e-ease-spring);
 }
 .m3-switch.is-checked .m3-switch-state,
 .m3-switch[aria-checked="true"] .m3-switch-state { background: var(--md-sys-color-primary); }
@@ -642,10 +667,11 @@ h3 { font-size: var(--fs-title); margin: 18px 0 8px; }
   color: var(--md-sys-color-surface-container-highest);
   display: grid; place-items: center;
   transform: translate(var(--gw-thumb-x, 2px), -50%);
-  transition: width 190ms var(--m3e-ease-spring), height 190ms var(--m3e-ease-spring),
-              transform 220ms var(--m3e-ease-spring),
-              background-color 160ms var(--m3e-ease-standard),
-              color 160ms var(--m3e-ease-standard);
+  transition: width var(--m3e-dur-medium) var(--m3e-ease-spring),
+              height var(--m3e-dur-medium) var(--m3e-ease-spring),
+              transform var(--m3e-dur-medium) var(--m3e-ease-spring),
+              background-color var(--m3e-dur-short) var(--m3e-ease-standard),
+              color var(--m3e-dur-short) var(--m3e-ease-standard);
 }
 .m3-switch.is-checked .m3-switch-thumb,
 .m3-switch[aria-checked="true"] .m3-switch-thumb {
@@ -684,8 +710,9 @@ h3 { font-size: var(--fs-title); margin: 18px 0 8px; }
   width: 4px; height: 44px; margin-left: -2px; border-radius: 2px;
   background: var(--md-sys-color-on-primary);
   transform: translateY(-50%) scaleX(1);
-  transition: width 160ms var(--m3e-ease-spring), border-radius 160ms var(--m3e-ease-spring),
-              background-color 160ms var(--m3e-ease-standard);
+  transition: width var(--m3e-dur-medium) var(--m3e-ease-spring),
+              border-radius var(--m3e-dur-medium) var(--m3e-ease-spring),
+              background-color var(--m3e-dur-short) var(--m3e-ease-standard);
 }
 .m3-slider.is-pressed .m3-slider-handle { width: 2px; border-radius: 1px; }
 .m3-slider:hover .m3-slider-handle { box-shadow: 0 0 0 10px color-mix(in srgb, var(--md-sys-color-primary) 14%, transparent); }
