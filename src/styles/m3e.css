@@ -117,7 +117,12 @@ body.theme-light { background: var(--md-sys-color-surface); }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { -webkit-tap-highlight-color: transparent; }
 .hidden { display: none !important; }
-:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 2px; }
+:focus-visible { outline: 2px solid color-mix(in srgb, var(--md-sys-color-primary) 70%, var(--md-sys-color-on-surface)); outline-offset: 2px; }
+/* 指针按压后的 :focus-visible 亮框（松手「白色一闪」的偶发来源）；键盘导航不受影响 */
+body.using-pointer :focus-visible { outline: none; }
+/* 同模态 / 同对话框内重绘：不再重播 emphasized 弹入 */
+#overlay.no-anim, #overlay.no-anim .panel,
+.m3e-dialog.no-anim { animation: none !important; }
 
 /* ==========================================================================
    壁纸层（动态取色时同步作为背景）

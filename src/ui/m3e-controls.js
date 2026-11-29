@@ -13,6 +13,15 @@
 */
 (function () {
   const FW = (window.FW = window.FW || {});
+  /* 触摸/鼠标按压后浏览器可能给出 :focus-visible 亮色 outline（3px primary），
+     在浅色/高亮主题下就是松手瞬间「白色一闪」。键盘 Tab/方向键导航仍保留焦点环。 */
+  try {
+    window.addEventListener('pointerdown', () => document.body.classList.add('using-pointer'), { passive:true, capture:true });
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Tab' || e.key.startsWith('Arrow') || e.key === 'Enter' || e.key === ' ')
+        document.body.classList.remove('using-pointer');
+    }, true);
+  } catch (err) {}
   const SPEC_SW = { TRACK_W:52, TRACK_H:32, OUTLINE:2, H16:16, H24:24, H28:28,
                     STATE:40, OFF_ICON:2, OFF_PLAIN:6, ON:22 };
   const SPEC_SL = { HANDLE_H:44, W_REST:4, W_PRESSED:2, GAP:6, INSIDE:2, STOP:4 };
@@ -121,7 +130,8 @@
       dragging=true;track.classList.add('is-pressed');
       try{track.setPointerCapture(e.pointerId);}catch(err){}
       fromClientX(e.clientX);e.preventDefault();
-      if(FW.Ripple)FW.Ripple.spawn(track,e.clientX,e.clientY);
+      /* 涟漪由 theme.js 的全局 bindRipple 统一派发（RIPPLE_SEL 含 .m3-slider）。
+         此处再 spawn 一次会叠加两个 session，release 时同时进入 exit → 松手白闪。 */
     });
     track.addEventListener('pointermove',e=>{if(dragging)fromClientX(e.clientX);});
     const up=e=>{

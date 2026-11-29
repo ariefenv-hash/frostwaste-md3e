@@ -275,21 +275,36 @@
     { k: 'data',  t: '航志数据', fn: dataTab },
     { k: 'about', t: '关于', fn: aboutTab },
   ];
+  let lastTab = null;
+  /* 对话框外壳只在首次打开时创建一次；切页签 / 改设置只替换 body。
+     MDC Dialog 的 emphasized 进入动画只在 mount 时播放，重绘整页会让它反复弹入。 */
   function render() {
     ensureDefaults();
-    root.innerHTML =
-      '<div class="m3e-dialog" role="dialog" aria-modal="true" aria-label="设置与个性化">'
-      + '<div class="m3e-head"><div class="m3e-title"><div class="m3e-eyebrow">MD3 Expressive</div>'
-      + '<h2>设置与个性化</h2></div>'
-      + '<button class="m3e-icon-btn" type="button" data-action="close" aria-label="关闭">'
-      + '<svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button></div>'
-      + '<div class="m3e-tabs" role="tablist">' + TABS.map(x =>
-          '<button type="button" class="m3e-tab" role="tab" data-tab="' + x.k + '"'
-          + ' aria-selected="' + (x.k === activeTab) + '">' + x.t + '</button>').join('') + '</div>'
-      + '<div class="m3e-body" data-m3e-stretch>' + (TABS.find(x => x.k === activeTab) || TABS[0]).fn() + '</div>'
-      + '<div class="m3e-foot"><button class="btn ghost" type="button" data-action="close">完成</button></div>'
-      + '</div>';
-    if (FW.M3EControls) FW.M3EControls.mountAll(root);
+    let shell = root.querySelector('.m3e-dialog');
+    if (!shell) {
+      root.innerHTML =
+        '<div class="m3e-dialog" role="dialog" aria-modal="true" aria-label="设置与个性化">'
+        + '<div class="m3e-head"><div class="m3e-title"><div class="m3e-eyebrow">MD3 Expressive</div>'
+        + '<h2>设置与个性化</h2></div>'
+        + '<button class="m3e-icon-btn" type="button" data-action="close" aria-label="关闭">'
+        + '<svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button></div>'
+        + '<div class="m3e-tabs" role="tablist">' + TABS.map(x =>
+            '<button type="button" class="m3e-tab" role="tab" data-tab="' + x.k + '"'
+            + ' aria-selected="false">' + x.t + '</button>').join('') + '</div>'
+        + '<div class="m3e-body" data-m3e-stretch></div>'
+        + '<div class="m3e-foot"><button class="btn ghost" type="button" data-action="close">完成</button></div>'
+        + '</div>';
+      shell = root.querySelector('.m3e-dialog');
+    }
+    const same = lastTab === activeTab;
+    shell.querySelectorAll('[data-tab]').forEach(b =>
+      b.setAttribute('aria-selected', String(b.dataset.tab === activeTab)));
+    const body = shell.querySelector('.m3e-body');
+    const keepScroll = same ? body.scrollTop : 0;
+    body.innerHTML = (TABS.find(x => x.k === activeTab) || TABS[0]).fn();
+    body.scrollTop = keepScroll;
+    lastTab = activeTab;
+    if (FW.M3EControls) FW.M3EControls.mountAll(shell);
     syncLabels();
     const mode = document.getElementById('m3eRippleMode');
     if (mode && FW.Ripple) mode.textContent = 'RippleShader · ' + FW.Ripple.mode;
@@ -476,6 +491,7 @@
     isOpen = false;
     root.classList.add('hidden');
     root.innerHTML = '';
+    lastTab = null;
     if (FW.Game) {
       FW.Game.modal = prevModal;
       FW.Game.paused = !!prevModal || !!FW.Game.over;

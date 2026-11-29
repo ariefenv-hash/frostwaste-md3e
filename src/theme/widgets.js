@@ -52,6 +52,18 @@
     }
     function start() { if (raf === null) { last = 0; raf = requestAnimationFrame(tick); } }
 
+    /* 真源：MDC m3_button_group_child_size_change.xml 只有 state_pressed=true→15%
+       与默认 0% 两档，布局在 measure 阶段就定好，press 只改变宽度、不重排。
+       旧实现挂载时不写 width，首次按压才写 → 未点击/点击后布局不一致。
+       这里在布局稳定后重测基准并写一次，之后 press 前后完全同构。 */
+    requestAnimationFrame(() => {
+      for (let i = 0; i < btns.length; i++) {
+        const w = btns[i].getBoundingClientRect().width;
+        if (w > 0) measured[i].original = w;
+      }
+      write();
+    });
+
     function setPressed(i, on) {
       if (on) {
         pressed = i;

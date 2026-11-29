@@ -239,7 +239,7 @@
         + '<div>⑥ 无边界确定性星域，全程序化画面与实时合成音效，零外部素材。</div>'
         + '</div><div class="help">键盘：WASD / 方向键移动 · 空格 冲刺（无敌帧）· E 编排 · M 静音<br>'
         + '触屏：左侧摇杆移动 · 右侧「冲刺」「编排」按钮 · 自动瞄准射击</div>'
-        + '<div class="actions m3-group" data-widget="group"><button class="btn primary" data-act="start"><span class="m3-label">开始新的一局</span></button>'
+        + '<div class="actions"><button class="btn primary" data-act="start"><span class="m3-label">开始新的一局</span></button>'
         + (has ? '<button class="btn" data-act="continue"><span class="m3-label">继续上一局（自动存档）</span></button>' : '')
         + '<button class="btn ghost" data-act="mute"><span class="m3-label">' + (Audio.muted ? '开启音效' : '静音') + '</span></button></div>'
         + '<div class="bestline">本地最佳记录：<b>' + game.best + '</b></div></div>';
@@ -279,12 +279,23 @@
     return '';
   }
 
+  let lastModal = null;
   function renderOverlay(game) {
     const ov = $('overlay');
     if (!ov) return;
-    if (!game.modal) { ov.className = 'hidden'; ov.innerHTML = ''; document.body.classList.remove('modal-open'); return; }
-    ov.className = '';
+    if (!game.modal) {
+      ov.className = 'hidden'; ov.innerHTML = ''; lastModal = null;
+      document.body.classList.remove('modal-open'); return;
+    }
+    /* 同一模态内的重绘（切 tab / 选槽 / 购买 / 刷新）不重播弹入动画，
+       也不丢滚动位置；只有模态真正切换或首次打开才播放 emphasized 进入。 */
+    const same = lastModal === game.modal;
+    const prevScroll = ov.querySelector('.panel') ? ov.querySelector('.panel').scrollTop : 0;
+    ov.className = same ? 'no-anim' : '';
     ov.innerHTML = overlayHTML(game);
+    const panel = ov.querySelector('.panel');
+    if (panel && same) panel.scrollTop = prevScroll;
+    lastModal = game.modal;
     document.body.classList.add('modal-open');
     if (FW.Widgets) FW.Widgets.mount(ov);   // 按钮组挤压 / 滑块 / 开关 / 波形 / 预览球
   }

@@ -88,3 +88,17 @@ Pages 数据源 = `gh-pages / root`（legacy），构建成功后自动更新。
 APK：https://github.com/ariefenv-hash/frostwaste-md3e/releases/download/apk-latest/orbital-drift-debug.apk
 
 > CI 每轮重建 debug keystore，**覆盖安装前请先卸载旧版**。
+
+### 补充：真源回抄（三个已修问题的卷土重来）
+
+实机反馈的「按钮组点击后布局跳变 / 圆角减小波纹不跟随 / 松手白色一闪 / 切页签重播弹入」
+全部定位为**搬运时只抄了控件层、漏抄第 37 轮修过的引擎层**：
+
+- `premultipliedAlpha` 改回真源 `true`（原 `false` 让 sparkle 亮色被当不透明合成）
+- `u_maskRadii` 四角逐帧读取，替代 spawn 时的单圆角快照
+- 去掉滑块的双重 ripple spawn；指针按压抑制 `:focus-visible` 亮框
+- 启动页退出 `MaterialButtonGroup` 挤压组（MDC 只给连接的分段按钮用）
+- 设置页 / overlay 复用对话框外壳，切页签不再重播弹入动画
+
+> 纪律已写入 `设计决策说明.md` 第六节：**搬运组件必须连修复过的引擎层、
+> 布局语义与生命周期一起替换，不能只抄控件外观。**
