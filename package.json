@@ -1,0 +1,15 @@
+{
+  "name": "frostwaste-md3e",
+  "version": "2.0.0",
+  "private": true,
+  "description": "霜墟：词条荒野 · MD3E 主题编排版（Vite 壳 + file:// 直开双轨）",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0"
+  },
+  "devDependencies": {
+    "vite": ">=6.0.0"
+  }
+}

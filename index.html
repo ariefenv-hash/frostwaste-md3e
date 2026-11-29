@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>霜墟：词条荒野 · FROSTWASTE · MD3E</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="theme-dark">
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div class="topbar">
+    <div class="stat"><label>生存</label><b id="sTime">00:00</b></div>
+    <div class="stat"><label>击杀</label><b id="sKill">0</b></div>
+    <div class="stat"><label>领主</label><b id="sBoss">0</b></div>
+    <div class="stat"><label>总分</label><b id="sScore">0</b></div>
+    <div class="stat"><label>最佳</label><b id="sBest">0</b></div>
+    <div class="stat"><label>碎晶</label><b id="sCrystal">0</b></div>
+    <div class="stat wave-stat"><label>下位领主 · <span id="sNextBoss">01:15</span></label>
+      <canvas id="bossWave" class="m3-wave" data-widget="wave" data-progress="0"></canvas></div>
+  </div>
+
+  <div class="bars">
+    <div class="bar"><span id="hpText">100 / 100</span><i class="fill hp" id="hpFill"></i></div>
+    <div class="bar"><span id="shText">护盾 —</span><i class="fill sh" id="shFill"></i></div>
+    <div class="bar"><span>冲刺 <b id="dashText">就绪</b></span><i class="fill dash" id="dashFill"></i></div>
+  </div>
+
+  <div id="frameHud"></div>
+  <div id="log"></div>
+
+  <div class="mmwrap">
+    <canvas id="minimap"></canvas>
+    <div class="mmcap"><span id="sBiome">霜砂荒原</span> · <span id="sPos">0, 0</span></div>
+  </div>
+
+  <div id="conversion"></div>
+</div>
+
+<div id="touch">
+  <div id="stick"><div id="stickKnob"></div></div>
+  <div class="tbtns">
+    <button id="btnDash">冲刺</button>
+    <button id="btnAsm">装配</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="overlay" class="hidden"></div>
+
+<!-- 传统顺序加载 + 全局 FW 命名空间：file:// 直接打开不受 ES Module 的 CORS 限制；
+     Vite dev/build 同样按相对路径服务这些文件，源码只有一份。 -->
+<script src="js/config.js"></script>
+<script src="js/rng.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/theme/hct.js"></script>
+<script src="js/theme/styles.js"></script>
+<script src="js/theme/motion.js"></script>
+<script src="js/theme/theme.js"></script>
+<script src="js/theme/widgets.js"></script>
+<script src="js/world.js"></script>
+<script src="js/data.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/entities.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/game.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
