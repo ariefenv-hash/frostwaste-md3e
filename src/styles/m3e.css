@@ -130,7 +130,11 @@ body {
 }
 body.theme-light { background: var(--md-sys-color-surface); }
 button, input, select, textarea { font: inherit; color: inherit; }
-button { -webkit-tap-highlight-color: transparent; }
+/* 去掉浏览器给 <button> 的老式原生外观：UA 默认 border:2px outset ButtonBorder，
+   且 :active 时翻转成 inset —— 就是截图里「黑白边边、按下变相反色」的来源。
+   全站所有按钮都是自绘 M3 控件，不需要任何原生边框/外观。 */
+button { -webkit-appearance: none; appearance: none; border: 0; outline: 0;
+         -webkit-tap-highlight-color: transparent; }
 .hidden { display: none !important; }
 :focus-visible { outline: 2px solid color-mix(in srgb, var(--md-sys-color-primary) 70%, var(--md-sys-color-on-surface)); outline-offset: 2px; }
 /* 指针按压后的 :focus-visible 亮框（松手「白色一闪」的偶发来源）；键盘导航不受影响 */
@@ -573,6 +577,9 @@ h3 { font-size: var(--fs-title); margin: 18px 0 8px; }
 .sentence { line-height: 1.9; font-size: calc(13px * var(--m3e-font-scale)); }
 .slot {
   position: relative; cursor: pointer; display: inline-block;
+  /* 显式清零：这个元素是 <button>，之前漏写 border/appearance，
+     UA 的 outset 边框才露出来；:active 还翻成 inset 反色。 */
+  -webkit-appearance: none; appearance: none; border: 0; outline: 0;
   padding: 3px 9px; margin: 0 2px; border-radius: var(--r-s);
   background: var(--md-sys-color-primary-container);
   color: var(--md-sys-color-on-primary-container);
