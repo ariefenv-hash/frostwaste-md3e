@@ -46,16 +46,18 @@ jobs:
           yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
           "$SDKMANAGER" 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools' > /dev/null
 
-      - name: 安装 Web 依赖 + Capacitor 7.4.2
+      # 必须一次装齐：任何后续 `npm install --no-save` 都会把上一批未写进
+      # package.json 的包 prune 掉，导致 npx cap 找不到可执行文件。
+      - name: 安装 Web 依赖 + Capacitor 7.4.2 + Material You 插件
         run: |
           npm install --no-save --no-package-lock --no-audit --no-fund \
-            @capacitor/cli@7.4.2 @capacitor/core@7.4.2 @capacitor/android@7.4.2
+            @capacitor/cli@7.4.2 @capacitor/core@7.4.2 @capacitor/android@7.4.2 \
+            ./local_modules/capacitor-material-you
+          test -x node_modules/.bin/cap || { echo '::error:: cap 可执行文件缺失'; exit 1; }
 
       - name: 校验 Material You 原生插件
         run: |
-          if [ ! -f node_modules/capacitor-material-you/package.json ]; then
-            npm install --no-save --no-package-lock --no-audit --no-fund ./local_modules/capacitor-material-you
-          fi
+          set -e
           test -f node_modules/capacitor-material-you/package.json
           test -f node_modules/capacitor-material-you/dist/index.js
           test -f node_modules/capacitor-material-you/android/src/main/java/com/materialyou/capacitor/MaterialYouPlugin.java
