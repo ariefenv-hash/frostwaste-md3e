@@ -40,7 +40,7 @@
   }
 
   function tick(game, dt) {
-    // 附近存在敌人：按固定节拍广播一次事件，让「敌影环伺」条件可累计
+    // 附近存在敌人：按固定节拍广播一次事件，让「目标环伺」条件可累计
     game.nearAcc += dt;
     while (game.nearAcc >= CFG.NEAR_TICK) {
       game.nearAcc -= CFG.NEAR_TICK;

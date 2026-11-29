@@ -31,7 +31,10 @@
   }
   function writeBest(v) { try { localStorage.setItem(CFG.BEST_KEY, String(v)); } catch (e) {} }
   G.hasSave = function () { try { return !!localStorage.getItem(CFG.SAVE_KEY); } catch (e) { return false; } };
-  function clearSave() { try { localStorage.removeItem(CFG.SAVE_KEY); } catch (e) {} }
+  function clearSave() {
+    if (FW.saveWriteLock && FW.saveWriteLock.active) return;
+    try { localStorage.removeItem(CFG.SAVE_KEY); } catch (e) {}
+  }
 
   G.save = function () {
     if (!G.started || G.over) return;
@@ -51,6 +54,8 @@
       shop: G.shop.map(s => ({ kind:s.kind, label:s.label, desc:s.desc, price:s.price,
         color:s.color, statKey:s.statKey, part:s.part, sold:!!s.sold })),
     };
+    /* 导入完成 → 重载之前，禁止定时/pagehide 保存用旧内存状态覆盖新档 */
+    if (FW.saveWriteLock && FW.saveWriteLock.active) return;
     try { localStorage.setItem(CFG.SAVE_KEY, JSON.stringify(snap)); } catch (e) {}
   };
 
@@ -77,7 +82,7 @@
     G.started = true; G.modal = null; G.paused = false;
     G.cam.x = G.player.x; G.cam.y = G.player.y;
     UI.reset(); UI.renderOverlay(G); UI.hud(G, true);
-    UI.pushLog('续玩成功 · 时间 ' + UI.fmt(G.time) + '，荒野状态原样恢复', 'ok');
+    UI.pushLog('续玩成功 · 时间 ' + UI.fmt(G.time) + '，航段状态原样恢复', 'ok');
     Audio.unlock();
   };
 
@@ -102,7 +107,7 @@
     buildShop();
     G.started = true; G.modal = null; G.paused = false;
     UI.reset(); UI.renderOverlay(G); UI.hud(G, true);
-    UI.pushLog('踏入霜墟 · 2 条规则已开始自行运转（按 E 装配）', 'ok');
+    UI.pushLog('驶入星域 · 2 条规则已开始自行运转（按 E 编排）', 'ok');
     Audio.unlock();
     G.save();
   };
@@ -148,23 +153,23 @@
       });
     }
     const B = CFG.BALANCE;
-    items.push({ kind:'frame', kindLabel:'词条框', label:'新增一条规则',
+    items.push({ kind:'frame', kindLabel:'航律框', label:'新增一条规则',
       desc:'多一个同时运转的框；已满 ' + CFG.MAX_FRAMES + ' 个则自动转化遗物部件',
       price: CFG.shopPrice('frame', B.shopFrameTier, t, r), color:'#c1a5f2' });
     items.push({ kind:'heal', kindLabel:'补给', label:'回响药剂',
-      desc:'恢复 ' + B.shopHeal + ' 生命并附加 ' + B.shopShield + ' 护盾；已满则转碎晶',
+      desc:'恢复 ' + B.shopHeal + ' 生命并附加 ' + B.shopShield + ' 护盾；已满则转星尘',
       price: CFG.shopPrice('heal', 0, t, r), color:'#8ce0a8' });
     const keys = ['hp','speed','dmg','rate'];
     const key = G.rng.pick(keys);
     items.push({ kind:'stat', statKey:key, kindLabel:'属性铭刻', label: statLabel(key),
-      desc:'永久提升角色基础属性（最多 ' + B.statMaxLv + ' 级，满级转碎晶）',
+      desc:'永久提升角色基础属性（最多 ' + B.statMaxLv + ' 级，满级转星尘）',
       price: CFG.shopPrice('stat', B.shopStatTier, t, r), color:'#f0b47a' });
     G.shop = items;
   }
   G.refreshShop = function (free) {
     if (!free) {
       const c = G.refreshPrice();
-      if (G.crystals < c) { UI.toast('碎晶不足，无法刷新'); return; }
+      if (G.crystals < c) { UI.toast('星尘不足，无法刷新'); return; }
       G.crystals -= c; G.refreshCount++;
       Audio.play('ui');
     }
@@ -176,14 +181,14 @@
     const B = CFG.BALANCE;
     return ({
       hp:'生命上限 +' + B.statHp, speed:'移动速度 +' + B.statSpeed,
-      dmg:'冰矢伤害 +' + B.statDmg, rate:'射击间隔 -' + B.statRate + 's',
+      dmg:'光子束伤害 +' + B.statDmg, rate:'射击间隔 -' + B.statRate + 's',
     })[k];
   }
 
   G.buy = function (i) {
     const it = G.shop[i];
     if (!it || it.sold) return;
-    if (G.crystals < it.price) { UI.toast('碎晶不足'); return; }
+    if (G.crystals < it.price) { UI.toast('星尘不足'); return; }
     G.crystals -= it.price;
     it.sold = true;
     grant({
@@ -209,7 +214,7 @@
     const t = G.time;
     switch (kind) {
       case 'frame':
-        return { kind, kindLabel:'新词条框', label:'第 ' + (G.frames.length+1) + ' 条规则', color:'#c1a5f2',
+        return { kind, kindLabel:'新航律框', label:'第 ' + (G.frames.length+1) + ' 条规则', color:'#c1a5f2',
           desc: G.frames.length < CFG.MAX_FRAMES
             ? '新增一个与其他框同时运转的规则框（当前 ' + G.frames.length + '/' + CFG.MAX_FRAMES + '）'
             : '框位已满 → 自动转化为一件「遗物」品质效果部件，并明确告知' };
@@ -219,23 +224,23 @@
           color: Data.tierColor(p), desc: Data.desc(p) };
       }
       case 'heal':
-        return { kind, kindLabel:'补给', label:'回响治愈 +' + CFG.BALANCE.rewardHeal, color:'#8ce0a8',
-          desc:'恢复 ' + CFG.BALANCE.rewardHeal + ' 生命与 ' + CFG.BALANCE.rewardShield + ' 护盾；已满部分自动转碎晶' };
+        return { kind, kindLabel:'补给', label:'回响修复 +' + CFG.BALANCE.rewardHeal, color:'#8ce0a8',
+          desc:'恢复 ' + CFG.BALANCE.rewardHeal + ' 生命与 ' + CFG.BALANCE.rewardShield + ' 护盾；已满部分自动转星尘' };
       case 'stat': {
         const key = G.rng.pick(['hp','speed','dmg','rate']);
         return { kind, kindLabel:'属性铭刻', statKey:key, label:statLabel(key), color:'#f0b47a',
           desc:'永久提升角色基础属性' };
       }
       default:
-        return { kind:'crystal', kindLabel:'碎晶', label:'+' + CFG.BALANCE.rewardCrystal + ' 遗迹碎晶',
-          color:'#f0b47a', desc:'可直接用于遗迹商店购买与刷新' };
+        return { kind:'crystal', kindLabel:'星尘', label:'+' + CFG.BALANCE.rewardCrystal + ' 星尘晶',
+          color:'#f0b47a', desc:'可直接用于补给站购买与刷新' };
     }
   }
 
   G.offerReward = function (reason) {
     if (G.over) return;
     if (G.modal) { G.rewardPending.push(reason); return; }
-    G.rewardReason = reason === 'boss' ? '领主伏诛' : '累计击败 ' + CFG.REWARD_KILL_STEP + ' 名敌人';
+    G.rewardReason = reason === 'boss' ? '星核伏诛' : '累计击败 ' + CFG.REWARD_KILL_STEP + ' 名敌人';
     G.rewardOptions = rewardPool();
     G.openModal('reward');
   };
@@ -263,7 +268,7 @@
             G.lastConversion = '框位已达 ' + CFG.MAX_FRAMES + ' 上限 → 新框奖励自动转化为「遗物·' + Data.label(p) + '」效果部件';
           } else {
             G.crystals += B.spill.frame;
-            G.lastConversion = '框位与部件库均满 → 新框奖励自动转化为 +' + B.spill.frame + ' 遗迹碎晶';
+            G.lastConversion = '框位与部件库均满 → 新框奖励自动转化为 +' + B.spill.frame + ' 星尘晶';
           }
           UI.toast('框位已满 → 已自动转化为遗物品质效果部件', 'swap');
           UI.pushLog(G.lastConversion, 'swap');
@@ -279,7 +284,7 @@
           UI.pushLog(why + '：获得 ' + Data.tierName(p) + '·' + Data.label(p), 'part');
         } else {
           G.crystals += B.spill.part;
-          G.lastConversion = '部件库已满 → 该部件自动转化为 +' + B.spill.part + ' 遗迹碎晶';
+          G.lastConversion = '部件库已满 → 该部件自动转化为 +' + B.spill.part + ' 星尘晶';
           UI.toast(G.lastConversion, 'swap');
           UI.pushLog(G.lastConversion, 'swap');
           UI.hud(G, true);
@@ -293,7 +298,7 @@
         P.shield = Math.min(CFG.PLAYER.shieldMax, P.shield + (o.fromShop ? B.shopShield : B.rewardShield));
         if (P.hp + P.shield === before) {
           G.crystals += B.spill.heal;
-          G.lastConversion = '生命与护盾均满 → 补给自动转化为 +' + B.spill.heal + ' 遗迹碎晶';
+          G.lastConversion = '生命与护盾均满 → 补给自动转化为 +' + B.spill.heal + ' 星尘晶';
           UI.toast(G.lastConversion, 'swap'); UI.pushLog(G.lastConversion, 'swap'); UI.hud(G, true);
         } else {
           UI.toast('生命与护盾已恢复', 'ok'); UI.pushLog(why + '：恢复生命与护盾', 'ok');
@@ -304,7 +309,7 @@
         const k = o.statKey || G.rng.pick(['hp','speed','dmg','rate']);
         if ((P.statLv[k] || 0) >= B.statMaxLv) {
           G.crystals += B.spill.stat;
-          G.lastConversion = statLabel(k) + ' 已满级 → 自动转化为 +' + B.spill.stat + ' 遗迹碎晶';
+          G.lastConversion = statLabel(k) + ' 已满级 → 自动转化为 +' + B.spill.stat + ' 星尘晶';
           UI.toast(G.lastConversion, 'swap'); UI.pushLog(G.lastConversion, 'swap'); UI.hud(G, true);
         } else {
           P.statLv[k] = (P.statLv[k] || 0) + 1;
@@ -320,8 +325,8 @@
       default: {
         const v = o.kind === 'crystal' ? B.rewardCrystal : B.spill.part;
         G.crystals += v;
-        UI.toast('+' + v + ' 遗迹碎晶', 'ok');
-        UI.pushLog(why + '：+' + v + ' 遗迹碎晶', 'ok');
+        UI.toast('+' + v + ' 星尘晶', 'ok');
+        UI.pushLog(why + '：+' + v + ' 星尘晶', 'ok');
       }
     }
   }
@@ -337,7 +342,7 @@
     Audio.play('over');
     G.modal = 'over';
     UI.renderOverlay(G); UI.hud(G, true);
-    UI.pushLog('荒野收束 · 总分 ' + sc + (G.newBest ? '（新纪录）' : ''), 'boss');
+    UI.pushLog('航段收束 · 总分 ' + sc + (G.newBest ? '（新纪录）' : ''), 'boss');
   };
 
   /* ---------------- 尺寸与主循环 ---------------- */
@@ -378,7 +383,7 @@
     if (G.started && !G.over && !G.modal) {
       G.paused = false;
       G.time += dt;                       // 唯一时间轴
-      Ent.update(G, dt);                  // 由 time 派生：解锁 / 缩放 / 生成 / 领主
+      Ent.update(G, dt);                  // 由 time 派生：解锁 / 缩放 / 生成 / 星核
       Effects.tick(G, dt);                // 每框 clock / tally / lock 与分段释放
       G.saveAcc += dt;
       if (G.saveAcc >= 5) { G.saveAcc = 0; G.save(); }

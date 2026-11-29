@@ -120,7 +120,7 @@
     bindTouch();
     window.addEventListener('resize', () => FW.Game.resize());
     window.addEventListener('orientationchange', () => setTimeout(() => FW.Game.resize(), 180));
-    FW.Widgets.mount(document);    // HUD 常驻的 Wavy 领主倒计时
+    FW.Widgets.mount(document);    // HUD 常驻的 Wavy 星核倒计时
     FW.Game.init();
   }
 

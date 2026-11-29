@@ -1,6 +1,6 @@
-# 霜墟：词条荒野 · FROSTWASTE · MD3 Expressive
+# 星墟 · 轨道航志 · ORBITAL DRIFT · MD3 Expressive
 
-一款无贴图、纯程序化绘制的词条荒野生存游戏。本版为**全量 Vite 工程**，
+一款无贴图、纯程序化绘制的星域航志生存游戏。本版为**全量 Vite 工程**，
 视觉层按 Material Design 3 Expressive 重写，并提供完整的设置与个性化（含动态取色）。
 
 - 线上：https://ariefenv-hash.github.io/frostwaste-md3e/
@@ -61,9 +61,30 @@ Pages 数据源 = `gh-pages / root`（legacy），构建成功后自动更新。
 
 ## 操作
 
-键盘 `WASD`/方向键移动、`空格`/`Shift` 冲刺、`E` 装配、`M` 静音、`Esc` 关闭；
-触屏左侧摇杆 + 右侧「冲刺 / 装配」，画布双击冲刺，射击自动瞄准。
+键盘 `WASD`/方向键移动、`空格`/`Shift` 冲刺、`E` 编排、`M` 静音、`Esc` 关闭；
+触屏左侧摇杆 + 右侧「冲刺 / 编排」，画布双击冲刺，射击自动瞄准。
 
 ## 原始归档
 
 `设计决策说明.md` 保留原始包内的设计说明（史实，未改写）。
+
+---
+
+## 九、本轮决策记录（一次性九项落地）
+
+完整决策、真源取证与排版语言说明见 **[设计决策说明.md](./设计决策说明.md)**。摘要：
+
+1. A17 控件逐值抄 `graphite-workshop-v3` 的 `Md3Switch/Md3Slider`（不再用默认圆点）
+2. 取色改 A17 `ColorOptionIconView` 四象限（c0==c1 → 三色拼盘）
+3. 动态取色插件 `local_modules/capacitor-material-you` 整份复制 + `cap sync` 注册
+4. 联合 CI 一次 `vite build` 同时出 Pages 与 debug APK（网页/APK 同版）
+5. 存档导入导出（FNV-1a / 三种输入 / 写入锁 / 文本通道）
+6. 全量扁平态：删所有色彩渐变，纯色平涂
+7. 默认青蓝 `#00838F` + HCT 全套派生（含 error 同源派生）
+8. 星际化：按 AOSP 彩蛋 landroid 14/15/16/17 概念骨架做二次转化（叙事 + 视觉）
+9. 排版脱离 M3 惯用形式：删左侧彩条，换航志刻度冠线 / 坐标注脚 / 不对称切角 / 竖排索引
+
+线上：https://ariefenv-hash.github.io/frostwaste-md3e/
+APK：https://github.com/ariefenv-hash/frostwaste-md3e/releases/download/apk-latest/orbital-drift-debug.apk
+
+> CI 每轮重建 debug keystore，**覆盖安装前请先卸载旧版**。

@@ -1,4 +1,4 @@
-/* entities.js —— 角色、敌人、领主、弹体、掉落、粒子与全程序化绘制。
+/* entities.js —— 角色、敌人、星核、弹体、掉落、粒子与全程序化绘制。
    近似声明：① 所有碰撞用「圆心距 < 半径和」近似，不做多边形精确相交；
    ② 高速弹体每帧只做单步端点检测，未做连续扫掠，极快时可能漏判；
    ③ 群体让位用邻域线性斥力近似避障，不是真实寻路/刚体分离；
@@ -98,8 +98,8 @@
     flash(game, 0.32); shake(game, 8);
     Audio.play('boss');
     Effects.emit(game, 'boss', { boss:e, k });
-    game.addLog('领主「' + e.name + '」自碑林现身', 'boss');
-    game.toast('领主登场 · ' + e.name);
+    game.addLog('星核「' + e.name + '」自标林现身', 'boss');
+    game.toast('星核登场 · ' + e.name);
     return e;
   }
 
@@ -131,7 +131,7 @@
     ring(game, e.x, e.y, { r0:4, r1:e.boss ? 180 : 46, life:e.boss ? 0.7 : 0.35,
       color:e.boss ? '#f0b47a' : '#8fd3e8', width:e.boss ? 3 : 1.5 });
     shake(game, e.boss ? 9 : 1.6);
-    // 碎晶必掉：任何一次击败都有实际收益
+    // 星尘必掉：任何一次击败都有实际收益
     const B = CFG.BALANCE;
     game.drops.push({ x:e.x, y:e.y, kind:'crystal', value:e.shard, life:B.dropLife, t:0 });
     const partRate = B.dropPartBase + Math.min(B.dropPartBonusCap, game.time / B.dropPartBonusTime);
@@ -149,8 +149,8 @@
       game.bossDown++;
       game.bossAlive = Math.max(0, game.bossAlive - 1);
       game.crystals += CFG.BALANCE.bossCrystal;
-      game.addLog('击败领主「' + e.name + '」 +' + CFG.SCORE.boss + ' 分 / +' + CFG.BALANCE.bossCrystal + ' 碎晶', 'boss');
-      game.toast('领主伏诛 · 遗物匣开启');
+      game.addLog('击败星核「' + e.name + '」 +' + CFG.SCORE.boss + ' 分 / +' + CFG.BALANCE.bossCrystal + ' 星尘', 'boss');
+      game.toast('星核伏诛 · 遗物匣开启');
       game.offerReward('boss');
     }
     game.rewardKills++;
@@ -250,7 +250,7 @@
       spawnEnemy(game, list[RNG.pickWeighted(weights, game.rng)], pos.x, pos.y);
     }
 
-    /* ---- 领主按固定间隔依次登场（场上无领主时放出队列） ---- */
+    /* ---- 星核按固定间隔依次登场（场上无星核时放出队列） ---- */
     while (game.time >= game.nextBossAt) {
       game.bossK++;
       game.bossQueue.push(game.bossK);
@@ -372,12 +372,12 @@
           if (p.hp === before) { game.crystals += CFG.BALANCE.healFullCrystal; }  // 满血也不空手
           Audio.play('pickup');
         } else if (d.kind === 'part') {
-          // 库存满则转碎晶，任何一次获取都有实际收益
+          // 库存满则转星尘，任何一次获取都有实际收益
           if (Data.addPart(game.inv, d.part)) {
             game.addLog('拾得 ' + Data.tierName(d.part) + '·' + Data.label(d.part), 'part');
           } else {
             game.crystals += CFG.BALANCE.partFullCrystal;
-            game.addLog('部件库已满 → 转化 +' + CFG.BALANCE.partFullCrystal + ' 碎晶', 'part');
+            game.addLog('部件库已满 → 转化 +' + CFG.BALANCE.partFullCrystal + ' 星尘', 'part');
           }
           Audio.play('reward');
         }
@@ -433,14 +433,14 @@
     ctx.save(); ctx.rotate(rot);
     ctx.strokeStyle = A(ink, 0.62); ctx.fillStyle = A(ink, 0.72); ctx.lineWidth = Math.max(1, r*0.09);
     switch (shape) {
-      case 'diamond': { // 霜魄：内核 + 两道飘带
+      case 'diamond': { // 游离体：内核 + 两道飘带
         poly(ctx, 0, 0, r*0.42, 4, Math.PI/4); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(-r*0.72, r*0.16); ctx.quadraticCurveTo(0, -r*0.10, r*0.72, r*0.16); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(-r*0.60, r*0.44); ctx.quadraticCurveTo(0, r*0.18, r*0.60, r*0.44); ctx.stroke();
         ctx.beginPath(); ctx.arc(0, -r*0.06, r*0.11, 0, TAU); ctx.fill();
         break;
       }
-      case 'hex': { // 石卫：内嵌石块 + 三道裂缝
+      case 'hex': { // 岩芯卫：内嵌石块 + 三道裂缝
         poly(ctx, 0, 0, r*0.58, 6, 0); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(-r*0.5,-r*0.15); ctx.lineTo(-r*0.12,-r*0.02);
         ctx.lineTo(-r*0.24,r*0.38); ctx.moveTo(r*0.5,-r*0.12); ctx.lineTo(r*0.16,r*0.06);
@@ -448,7 +448,7 @@
         ctx.fillRect(-r*0.10, -r*0.10, r*0.20, r*0.20);
         break;
       }
-      case 'tri': { // 霜蝠：双翼折线 + 双目
+      case 'tri': { // 掠影体：双翼折线 + 双目
         ctx.beginPath(); ctx.moveTo(0,-r*0.18); ctx.lineTo(-r*0.72,-r*0.42);
         ctx.lineTo(-r*0.42,r*0.08); ctx.lineTo(-r*0.66,r*0.36);
         ctx.moveTo(0,-r*0.18); ctx.lineTo(r*0.72,-r*0.42);
@@ -456,7 +456,7 @@
         ctx.beginPath(); ctx.arc(-r*0.16,-r*0.02,r*0.10,0,TAU); ctx.arc(r*0.16,-r*0.02,r*0.10,0,TAU); ctx.fill();
         break;
       }
-      case 'square': { // 遗迹弩手：内方框 + 十字准星 + 四角刻线
+      case 'square': { // 远程哨艇：内方框 + 十字准星 + 四角刻线
         ctx.strokeRect(-r*0.52,-r*0.52,r*1.04,r*1.04);
         ctx.beginPath(); ctx.moveTo(-r*0.34,0); ctx.lineTo(r*0.34,0);
         ctx.moveTo(0,-r*0.34); ctx.lineTo(0,r*0.34); ctx.stroke();
@@ -466,14 +466,14 @@
           ctx.lineTo(Math.cos(a)*r*0.78,Math.sin(a)*r*0.78); ctx.stroke(); }
         break;
       }
-      case 'oct': { // 霜巨像：同心八边形 + 四向铆钉
+      case 'oct': { // 巨构体：同心八边形 + 四向铆钉
         poly(ctx,0,0,r*0.66,8,Math.PI/8); ctx.stroke();
         poly(ctx,0,0,r*0.34,8,0); ctx.stroke();
         for (let i=0;i<4;i++){ const a=i*Math.PI/2; ctx.beginPath();
           ctx.arc(Math.cos(a)*r*0.78,Math.sin(a)*r*0.78,r*0.09,0,TAU); ctx.fill(); }
         break;
       }
-      case 'crown': { // 领主：冠内符文 + 中心竖线
+      case 'crown': { // 星核：冠内符文 + 中心竖线
         for (let i=-1;i<=1;i++){ ctx.beginPath();
           ctx.arc(0,0,r*(0.44+i*0.16),-Math.PI*0.78,-Math.PI*0.22); ctx.stroke(); }
         ctx.beginPath(); ctx.moveTo(0,-r*0.72); ctx.lineTo(0,r*0.62); ctx.stroke();
@@ -502,7 +502,7 @@
       g.addColorStop(0, A(base, e.boss ? 0.36 : 0.24)); g.addColorStop(1, A(base, 0));
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0,0,R,0,TAU); ctx.fill();
     }
-    // 领主双层旋转光环
+    // 星核双层旋转光环
     if (e.boss) {
       ctx.save(); ctx.rotate(t*0.28);
       ctx.strokeStyle = A(cv.bossGlow || cv.boss, 0.42); ctx.lineWidth = 1.4;

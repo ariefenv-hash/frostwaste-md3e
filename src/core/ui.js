@@ -1,4 +1,4 @@
-/* ui.js —— HUD、可点击的自然语言句子、装配/商店/奖励/结算界面。
+/* ui.js —— HUD、可点击的自然语言句子、编排/商店/奖励/结算界面。
    所有模态期间世界完全暂停；overlay 只在状态变化时重建，HUD 按 0.1s 节流更新。 */
 (function () {
   const FW = (window.FW = window.FW || {});
@@ -15,10 +15,14 @@
   function toast(text, cls) {
     const el = $('toast');
     if (!el) return;
-    el.textContent = text;
-    el.className = 'show ' + (cls || '');
+    /* MDC snackbar 规格要求 #toast > div 承载容器；旧实现直接写容器文本，
+       导致 inverseSurface / level3 / 信号条形态全部没生效 */
+    const item = document.createElement('div');
+    item.className = cls || '';
+    item.textContent = text;
+    el.replaceChildren(item);
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { el.className = ''; }, 2600);
+    toastTimer = setTimeout(() => { el.replaceChildren(); }, 2600);
   }
 
   function pushLog(text, cls) {
@@ -95,14 +99,14 @@
     }
   }
 
-  /* ---------------- 装配界面 ---------------- */
+  /* ---------------- 编排界面 ---------------- */
   function partChip(p, game, act) {
     const owner = Data.ownerText(game.frames, p.uid);
     const owned = owner !== '库存';
     return '<button class="chip ' + (owned ? 'owned' : '') + '" data-act="' + act + '" data-uid="' + p.uid + '">'
       + '<span class="cn" style="color:' + Data.tierColor(p) + '">' + esc(Data.label(p)) + '</span>'
       + '<span class="cq">' + esc(Data.tierName(p)) + ' · q' + CFG.tier(p.tier).q.toFixed(2) + '</span>'
-      + '<span class="co">' + (owned ? '已装于 ' + owner + '（点击交换）' : '库存 · ' + Data.costOf(p) + ' 碎晶') + '</span>'
+      + '<span class="co">' + (owned ? '已装于 ' + owner + '（点击交换）' : '库存 · ' + Data.costOf(p) + ' 星尘') + '</span>'
       + '</button>';
   }
 
@@ -147,18 +151,18 @@
   }
 
   function shopHTML(game) {
-    return '<div class="pause-note">遗迹商店同样处于暂停态。价格随生存时间与刷新次数共同上涨。</div>'
-      + '<div class="shopbar"><span>持有碎晶 <b>' + game.crystals + '</b></span>'
+    return '<div class="pause-note">补给站同样处于暂停态。价格随生存时间与刷新次数共同上涨。</div>'
+      + '<div class="shopbar"><span>持有星尘 <b>' + game.crystals + '</b></span>'
       + '<span>已刷新 <b>' + game.refreshCount + '</b> 次 · 价格系数 ×'
       + (1 + CFG.BALANCE.refreshRate * game.refreshCount).toFixed(2) + '</span>'
-      + '<button class="btn small" data-act="refresh">刷新（' + game.refreshPrice() + ' 碎晶）</button></div>'
+      + '<button class="btn small" data-act="refresh">刷新（' + game.refreshPrice() + ' 星尘）</button></div>'
       + '<div class="shopgrid">' + game.shop.map((it, i) => {
         const afford = game.crystals >= it.price;
         return '<div class="shopitem"><div class="si-kind">' + esc(it.kindLabel) + '</div>'
           + '<div class="si-name" style="color:' + (it.color || '#cdefff') + '">' + esc(it.label) + '</div>'
           + '<div class="si-desc">' + esc(it.desc) + '</div>'
           + '<button class="btn buy' + (afford ? '' : ' off') + '" data-act="buy" data-i="' + i + '">'
-          + it.price + ' 碎晶</button></div>';
+          + it.price + ' 星尘</button></div>';
       }).join('') + '</div>'
       + '<div class="shopnote">框位已达上限时购买「新框」会自动转化为一件「遗物」品质效果部件，并明确告知。</div>';
   }
@@ -187,7 +191,7 @@
     return '<div class="pause-note">主题编排期间世界同样完全暂停。切换种子 / 风格会即时重建全部 --md-sys-color 表面层级与画布色板，游戏素材形状照常程序化绘制。</div>'
       + '<div class="theme-layout"><div class="theme-section">'
       + '<h3>壁纸种子 · QuantizerWsmeans + Score</h3>'
-      + '<p class="desc">预设种子或按当前坐标哈希「荒野取色」；种子经 HCT 驱动全站 Material You 表面层级。</p>'
+      + '<p class="desc">预设种子或按当前坐标哈希「星域取色」；种子经 HCT 驱动全站 Material You 表面层级。</p>'
       + '<div class="seed-row m3-group" data-widget="group" data-spring="expressive">' + seeds + '</div>'
       + '<div class="ball-row"><canvas class="m3-ball" data-widget="ball" data-style="' + s.style + '"'
       + ' data-seed="' + hex + '" data-dark="' + s.dark + '"></canvas>'
@@ -225,28 +229,28 @@
     if (!m) return '';
     if (m === 'start') {
       const has = game.hasSave();
-      return '<div class="panel start"><div class="brand"><div class="sub">FROSTWASTE · 无限荒野</div>'
-        + '<h1>霜墟：词条荒野</h1><p>冷调荒野与遗迹之间，你装的不是技能，是<b>规则本身</b>。</p></div>'
+      return '<div class="panel start"><div class="brand"><div class="sub">ORBITAL DRIFT · 无限星域</div>'
+        + '<h1>星墟 · 轨道航志</h1><p>冷调星域与遗迹之间，你装的不是技能，是<b>规则本身</b>。</p></div>'
         + '<div class="rules">'
         + '<div>① 每个框是一句可点击的规则：<i>当 [条件] 时，触发 [效果] N 次。</i></div>'
-        + '<div>② 部件唯一：选中已占用的部件会与那个框<b>互换</b>；装配时世界完全暂停。</div>'
+        + '<div>② 部件唯一：选中已占用的部件会与那个框<b>互换</b>；编排时世界完全暂停。</div>'
         + '<div>③ 品质同时改变强度、阈值、段数与成本；高档条件配高档效果会共振放大。</div>'
         + '<div>④ 框满时的新框奖励自动转成最高品质效果部件；⑤ 难度与掉落随时间连续演化。</div>'
-        + '<div>⑥ 无边界确定性荒野，全程序化画面与实时合成音效，零外部素材。</div>'
-        + '</div><div class="help">键盘：WASD / 方向键移动 · 空格 冲刺（无敌帧）· E 装配 · M 静音<br>'
-        + '触屏：左侧摇杆移动 · 右侧「冲刺」「装配」按钮 · 自动瞄准射击</div>'
+        + '<div>⑥ 无边界确定性星域，全程序化画面与实时合成音效，零外部素材。</div>'
+        + '</div><div class="help">键盘：WASD / 方向键移动 · 空格 冲刺（无敌帧）· E 编排 · M 静音<br>'
+        + '触屏：左侧摇杆移动 · 右侧「冲刺」「编排」按钮 · 自动瞄准射击</div>'
         + '<div class="actions m3-group" data-widget="group"><button class="btn primary" data-act="start"><span class="m3-label">开始新的一局</span></button>'
         + (has ? '<button class="btn" data-act="continue"><span class="m3-label">继续上一局（自动存档）</span></button>' : '')
         + '<button class="btn ghost" data-act="mute"><span class="m3-label">' + (Audio.muted ? '开启音效' : '静音') + '</span></button></div>'
         + '<div class="bestline">本地最佳记录：<b>' + game.best + '</b></div></div>';
     }
     if (m === 'assemble') {
-      return '<div class="panel wide"><div class="ph"><h2>规则装配 · MD3E 主题</h2>'
+      return '<div class="panel wide"><div class="ph"><h2>规则编排 · MD3E 主题</h2>'
         + '<div class="tabs m3-group connected" data-widget="group">'
-        + '<button data-act="tab" data-tab="assemble" class="' + (tab==='assemble'?'on':'') + '"><span class="m3-label">词条框</span></button>'
-        + '<button data-act="tab" data-tab="shop" class="' + (tab==='shop'?'on':'') + '"><span class="m3-label">遗迹商店</span></button>'
+        + '<button data-act="tab" data-tab="assemble" class="' + (tab==='assemble'?'on':'') + '"><span class="m3-label">航律框</span></button>'
+        + '<button data-act="tab" data-tab="shop" class="' + (tab==='shop'?'on':'') + '"><span class="m3-label">补给站</span></button>'
         + '<button data-act="tab" data-tab="theme" class="' + (tab==='theme'?'on':'') + '"><span class="m3-label">主题编排</span></button></div>'
-        + '<button class="btn primary" data-act="close">回到荒野 ▸</button></div>'
+        + '<button class="btn primary" data-act="close">回到星域 ▸</button></div>'
         + (tab === 'assemble' ? assembleHTML(game) : tab === 'shop' ? shopHTML(game) : themeHTML())
         + '</div>';
     }
@@ -262,13 +266,13 @@
     }
     if (m === 'over') {
       const sc = CFG.score(game.time, game.kills, game.bossDown);
-      return '<div class="panel"><div class="brand"><div class="sub">荒野记下了这一程</div>'
+      return '<div class="panel"><div class="brand"><div class="sub">星域记下了这一程</div>'
         + '<h1>总分 ' + sc + '</h1><p>' + (game.newBest ? '✦ 新的本地最佳记录' : '本地最佳 ' + game.best) + '</p></div>'
         + '<div class="scoreline"><div><span>生存 ' + fmt(game.time) + '</span><b>' + Math.floor(game.time*CFG.SCORE.time) + '</b></div>'
         + '<div><span>击杀 ' + game.kills + '</span><b>' + game.kills*CFG.SCORE.kill + '</b></div>'
-        + '<div><span>领主 ' + game.bossDown + '</span><b>' + game.bossDown*CFG.SCORE.boss + '</b></div></div>'
+        + '<div><span>星核 ' + game.bossDown + '</span><b>' + game.bossDown*CFG.SCORE.boss + '</b></div></div>'
         + '<div class="scoreline small"><div><span>到达坐标</span><b>' + Math.round(game.player.x) + ', ' + Math.round(game.player.y) + '</b></div>'
-        + '<div><span>词条框</span><b>' + game.frames.length + ' / ' + CFG.MAX_FRAMES + '</b></div></div>'
+        + '<div><span>航律框</span><b>' + game.frames.length + ' / ' + CFG.MAX_FRAMES + '</b></div></div>'
         + '<div class="actions"><button class="btn primary" data-act="restart">再来一局</button>'
         + '<button class="btn ghost" data-act="mute">' + (Audio.muted?'开启音效':'静音') + '</button></div></div>';
     }
@@ -314,7 +318,7 @@
               toast('已装入 框#' + (f.id+1), 'ok');
               pushLog('框#' + (f.id+1) + ' 换装 ' + Data.label(Data.byUid(game.inv, el.dataset.uid)) + '，规则已重算', 'ok');
             }
-          } else toast(r.reason || '无法装配');
+          } else toast(r.reason || '无法编排');
           renderOverlay(game); hud(game, true);
           break;
         }

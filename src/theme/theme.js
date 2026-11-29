@@ -1,7 +1,7 @@
 /* theme.js —— MD3E 主题编排层（参照 AOSP Ripple Port 内部样式语言）。
    种子 → Monet HCT 风格 → --md-sys-color 全套表面层级 → 画布色板 → 状态层涟漪。
    近似声明：① 状态层涟漪用 CSS radial-gradient 近似 WebGL2 RippleShader（噪声/星斑未移植）；
-   ② 「荒野取色」用分块坐标哈希生成候选色，近似壁纸 QuantizerWsmeans+Score 取种；
+   ② 「星域取色」用分块坐标哈希生成候选色，近似壁纸 QuantizerWsmeans+Score 取种；
    ③ 画布色板按 tonal palette 的 tone 取样近似 Material 表面映射，不逐像素做 HCT 混合。 */
 (function () {
   const FW = (window.FW = window.FW || {});
@@ -9,12 +9,15 @@
   const HCT = FW.HCT, Monet = FW.Monet, Motion = FW.Motion;
   const $ = id => document.getElementById(id);
 
+  /* 默认偏青 Teal：#00838F。整套 --md-sys-color-* 仍由 HCT 单一真源派生，
+     不是只换一个主色值；error 角色也从同套色板生成，不再硬编码。 */
   const PRESETS = {
-    indigo:     { label:'靛棱棱镜',   hex:'#5047E5', note:'H 287° · C 73 · T 41' },
-    botanical:  { label:'像素草木',   hex:'#3E8C5A', note:'冷绿 · 低饱和荒原' },
-    terracotta: { label:'矿陶赤土',   hex:'#B9603C', note:'暖褐 · 遗迹碑林' },
-    wild:       { label:'荒野取色',   hex:null,       note:'按当前坐标哈希取种' },
-    custom:     { label:'壁纸取色',   hex:null,       note:'由壁纸 QuantizerWsmeans + Score 取种' },
+    teal:   { label:'青蓝 · 默认', hex:'#00838F', note:'H 187° · 扁平态深空青' },
+    azure:  { label:'天青蓝',     hex:'#1B6EF3', note:'通透科技感 · 冷蓝' },
+    abyss:  { label:'深空青蓝',   hex:'#0B5C7A', note:'低明度 · 夜航色' },
+    ion:    { label:'电离紫',     hex:'#7A5AF8', note:'备用 · 非默认' },
+    wild:   { label:'星域取色',   hex:null,       note:'按当前坐标哈希取种' },
+    custom: { label:'取色结果',   hex:null,       note:'壁纸 / 系统色 QuantizerWsmeans + Score 取种' },
   };
   const STYLE_LABELS = {
     tonal_spot: '主要动态 · Tonal Spot',
@@ -25,7 +28,7 @@
   const STYLE_SHORT = { tonal_spot:'Tonal Spot', spritz:'Spritz', vibrant:'Vibrant', expressive:'Expressive' };
 
   const T = {
-    state: { seed:'indigo', style:'tonal_spot', dark:true, monochrome:false, hueShift:0,
+    state: { seed:'teal', style:'tonal_spot', dark:true, monochrome:false, hueShift:0,
              customHex:null, contrast:0, fontScale:1, shapeScale:1, motionScale:1,
              sparkleDensity:1.05, ripple:true, stretch:true, wallpaper:null },  // M3E 个性化状态（settings 单一真源）
     tokens: null, canvas: null, listeners: [],
@@ -64,6 +67,14 @@
     const s = T.state;
     const hex = rotatedHex(seedHex());
     const tokens = HCT.buildM3Theme(hex, s.style, s.dark, { isMonochrome:s.monochrome });
+    /* error 角色同源派生：MDC MaterialDynamicColors 的 error palette = hue 25 / chroma 84，
+       与 primary 一样走对比度求解，保证整套色板没有写死的孤立值。 */
+    const EP = HCT.TonalPalette.fromHueAndChroma(25, 84);
+    const eBg = HCT.hexFromArgb(EP.tone(s.dark ? 80 : 40));
+    const eFg = HCT.hexFromArgb(EP.tone(s.dark ? 20 : 100));
+    const eC  = HCT.hexFromArgb(EP.tone(s.dark ? 30 : 90));
+    const eCF = HCT.hexFromArgb(EP.tone(s.dark ? 90 : 30));
+    Object.assign(tokens, { error:eBg, onError:eFg, errorContainer:eC, onErrorContainer:eCF });
     T.tokens = tokens;
     T.seedHex = hex;
     writeCSS(tokens);
@@ -89,7 +100,8 @@
       'outline':t.outline, 'outline-variant':t.outlineVariant,
       'inverse-surface':t.inverseSurface, 'inverse-on-surface':t.inverseOnSurface,
       'inverse-primary':t.inversePrimary,
-      'error':'#F2B8B5', 'on-error':'#601410', 'error-container':'#8C1D18', 'on-error-container':'#F9DEDC',
+      'error':t.error, 'on-error':t.onError, 'error-container':t.errorContainer,
+      'on-error-container':t.onErrorContainer,
     };
     for (const k in map) r.setProperty('--md-sys-color-' + k, map[k]);
     document.body.classList.toggle('theme-dark', T.state.dark);
@@ -224,6 +236,18 @@
     const c = T.canvas.contrast;
     return 'Primary ' + c.primary.toFixed(2) + ':1 · Container ' + c.container.toFixed(2)
       + ':1 · Surface ' + c.surface.toFixed(2) + ':1';
+  };
+  /* A17 ThemePicker ColorOptionIconView 的四象限预览（c0==c1 → 视觉三色拼盘）。
+     返回 { light:[4], dark:[4], seed, style }，供设置页画圆角方形拼盘。 */
+  T.preview = function (seedHex, style, darkOverride) {
+    const M = FW.Monet;
+    if (!M || !M.buildSchemePreviewColors) return null;
+    const dk = darkOverride === undefined ? T.state.dark : darkOverride;
+    const hex = seedHex || T.seedHex || PRESETS[T.state.seed]?.hex || PRESETS.teal.hex;
+    const sty = style || T.state.style;
+    const a = M.buildSchemePreviewColors(hex, sty, false).colors;
+    const b = M.buildSchemePreviewColors(hex, sty, true).colors;
+    return { light: a, dark: b, seed: hex, style: sty, active: dk ? b : a };
   };
   T.init = function () {
     load();

@@ -4,12 +4,14 @@
 import './styles/m3e.css';
 
 import './core/config.js';
+import './theme/identity.js';
 import './core/rng.js';
 import './core/audio.js';
 import './theme/hct.js';
 import './theme/styles.js';
 import './theme/motion.js';
 import './theme/theme.js';
+import './theme/monet-bridge.js';
 import './theme/widgets.js';
 import './core/world.js';
 import './core/data.js';
@@ -17,6 +19,7 @@ import './core/effects.js';
 import './core/entities.js';
 import './core/ui.js';
 import './core/game.js';
+import './core/save-transfer.js';
 
 /* M3 Expressive 升级层 */
 import './theme/ripple.js';

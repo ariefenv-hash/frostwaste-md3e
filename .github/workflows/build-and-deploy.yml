@@ -1,0 +1,149 @@
+# 星墟 · 轨道航志 —— 一次构建，网页与 APK 同版
+# 复刻 graphite-workshop-v3/.github/workflows/build-apk.yml 的 CI 通道：
+# 本侧不装 JDK / Android SDK / Gradle，全部交给 runner；推 main 即自动出包。
+name: Build Pages and APK
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: orbital-drift-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # 不启用 setup-java 的 cache: gradle：android/ 是后面现场生成的，首步必然无匹配
+      - name: JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Android SDK 35（runner 预装）
+        run: |
+          set -euxo pipefail
+          : "${ANDROID_HOME:?runner 未提供 ANDROID_HOME}"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER" || { echo 'sdkmanager 缺失'; exit 1; }
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools' > /dev/null
+
+      - name: 安装 Web 依赖 + Capacitor 7.4.2
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund \
+            @capacitor/cli@7.4.2 @capacitor/core@7.4.2 @capacitor/android@7.4.2
+
+      - name: 校验 Material You 原生插件
+        run: |
+          if [ ! -f node_modules/capacitor-material-you/package.json ]; then
+            npm install --no-save --no-package-lock --no-audit --no-fund ./local_modules/capacitor-material-you
+          fi
+          test -f node_modules/capacitor-material-you/package.json
+          test -f node_modules/capacitor-material-you/dist/index.js
+          test -f node_modules/capacitor-material-you/android/src/main/java/com/materialyou/capacitor/MaterialYouPlugin.java
+          node --input-type=commonjs -e "const p=require('./node_modules/capacitor-material-you/package.json'); if(!p.capacitor?.android?.src) process.exit(1); console.log('plugin:', p.name, p.version)"
+
+      - name: 纯 JS 语法闸
+        run: |
+          set -e
+          for f in $(find src -name '*.js' -type f); do node --check "$f" || exit 1; done
+          echo "checked: $(find src -name '*.js' -type f | wc -l) files"
+
+      - name: 构建 dist/
+        run: |
+          if ! NODE_OPTIONS=--max-old-space-size=4096 npm run build > /tmp/od-build.log 2>&1; then
+            echo '---- vite build 输出（尾部 40 行） ----'
+            tail -n 40 /tmp/od-build.log
+            exit 1
+          fi
+          tail -n 12 /tmp/od-build.log
+          test -f dist/index.html
+
+      - name: 生成并同步 Android 工程
+        run: |
+          set -e
+          npx cap add android
+          npx cap sync android
+          test -f android/app/src/main/assets/capacitor.plugins.json
+          grep -q 'capacitor-material-you' android/app/src/main/assets/capacitor.plugins.json || {
+            echo 'Material You 插件未注册进 Android 工程'; cat android/app/src/main/assets/capacitor.plugins.json; exit 1; }
+          cat android/app/src/main/assets/capacitor.plugins.json
+          grep -n 'compileSdkVersion\|targetSdkVersion\|minSdkVersion' android/variables.gradle
+
+      - name: Gradle assembleDebug
+        working-directory: android
+        run: |
+          if ! ./gradlew assembleDebug --no-daemon > /tmp/od-gradle.log 2>&1; then
+            echo '---- gradle 输出（尾部 80 行） ----'
+            tail -n 80 /tmp/od-gradle.log
+            exit 1
+          fi
+          tail -n 20 /tmp/od-gradle.log
+
+      - name: 收集产物
+        run: |
+          set -e
+          APK=$(find android/app/build/outputs/apk/debug -name '*.apk' -print -quit)
+          test -n "$APK" || { echo '未找到 APK'; exit 1; }
+          cp "$APK" orbital-drift-debug.apk
+          sha256sum orbital-drift-debug.apk
+          ls -lh orbital-drift-debug.apk
+          tar -czf android-project.tar.gz \
+            --exclude='android/build' --exclude='android/.gradle' \
+            --exclude='android/local.properties' --exclude='android/app/build' android/
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: orbital-drift-apk
+          path: |
+            orbital-drift-debug.apk
+            android-project.tar.gz
+          retention-days: 30
+
+      - name: 发布到 apk-latest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view apk-latest >/dev/null 2>&1; then
+            gh release upload apk-latest orbital-drift-debug.apk --clobber
+          else
+            gh release create apk-latest orbital-drift-debug.apk \
+              --title '星墟 · 轨道航志 · Debug APK' \
+              --notes '由 Build Pages and APK 工作流自动构建，debug 签名。源码更新后重跑会覆盖；CI 每轮重建 keystore，覆盖安装前请先卸载旧版。'
+          fi
+
+      # 网页与 APK 共用同一份 dist/：一次构建同步两端
+      - name: 同步 Pages（dist/ → gh-pages）
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          touch dist/.nojekyll
+          cd dist
+          git init -q
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -qm "deploy: 星墟 轨道航志 (${GITHUB_SHA::7})"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push -f origin HEAD:gh-pages

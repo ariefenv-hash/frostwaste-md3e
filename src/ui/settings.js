@@ -12,6 +12,7 @@
   const KEY = 'frostwaste.m3e.settings.v1';
   let isOpen = false, prevModal = null, activeTab = 'color';
   let seedCandidates = [], buildTimer = 0, uiSoundAt = 0;
+  let importText = '', pendingParsed = null, systemInfo = null;
 
   const T = () => FW.Theme;
   const st = () => (FW.Theme && FW.Theme.state) || {};
@@ -116,27 +117,42 @@
       + '</div></div>';
   }
 
-  /* ---------------- 四个分区 ---------------- */
+  /* ---------------- A17 三色拼盘（ColorOptionIconView 四象限，c0==c1 合并上半） ---------------- */
+  function paletteTile(hex, cap, attrs, on, darkOverride) {
+    const Tm = T();
+    let q = ['#00838F', '#00838F', '#B1CBCF', '#B9C6EA'];
+    try {
+      const pv = Tm && Tm.preview ? Tm.preview(hex, st().style || 'tonal_spot', darkOverride) : null;
+      if (pv && pv.active && pv.active.length === 4) q = pv.active;
+    } catch (e) {}
+    return '<button type="button" class="m3e-seed' + (on ? ' on' : '') + '" ' + attrs
+      + ' style="--q0:' + q[0] + ';--q1:' + q[1] + ';--q2:' + q[2] + ';--q3:' + q[3] + '"'
+      + ' title="' + cap + ' · A17 四象限预览"><i></i><i></i><i></i><i></i>'
+      + '<span class="seed-cap">' + cap + '</span></button>';
+  }
+
+  /* ---------------- 分区 ---------------- */
   function colorTab() {
     const s = st(), Tm = T();
     const presets = Tm && Tm.PRESETS ? Object.keys(Tm.PRESETS) : [];
     const presetHTML = presets.map(k => {
       const p = Tm.PRESETS[k];
-      const hex = k === 'custom' ? (s.customHex || '#8F6B3E') : (p.hex || '#6E7B8B');
-      return '<button class="m3e-seed' + (s.seed === k ? ' on' : '') + '" data-preset="' + k + '"'
-        + ' style="background:' + hex + '" title="' + p.label + ' · ' + p.note + '"></button>';
+      const hex = (k === 'custom' || k === 'wild') ? (s.customHex || '#00838F') : (p.hex || '#00838F');
+      return paletteTile(hex, p.label.slice(0, 4), 'data-preset="' + k + '"', s.seed === k);
     }).join('');
     const styleItems = (Tm && Tm.STYLE_SHORT ? Object.keys(Tm.STYLE_SHORT) : [])
       .map(k => ({ v: k, t: Tm.STYLE_SHORT[k] }));
     const seeds = seedCandidates.length
-      ? seedCandidates.map((h, i) => '<button class="m3e-seed" data-seedhex="' + h + '" style="background:' + h
-          + '" title="候选种子 ' + (i + 1) + ' · ' + h + '"></button>').join('')
-      : '<span class="m3e-note">上传壁纸后，这里会列出量化打分得到的最多 5 枚种子色</span>';
+      ? seedCandidates.map((h, i) => paletteTile(h, 'S' + (i + 1),
+          'data-seedhex="' + h + '"', false, s.dark)).join('')
+      : '<span class="m3e-note">上传壁纸后，这里会列出量化打分得到的最多 5 枚候选种子；每枚都显示 A17 四象限派生预览</span>';
     const tones = (Tm && Tm.tokens && Tm.tokens.palettes && Tm.tokens.palettes.primary
       && Tm.tokens.palettes.primary.tones) || [];
     const swatches = tones.map(o => '<i style="background:' + o.hex + '" title="tone ' + o.tone + '"></i>').join('');
+    const srcLabel = systemInfo ? systemInfo.label : '未探测 · 点击「读取系统主题」';
+    const srcSdk = systemInfo && systemInfo.sdkInt ? ' · API ' + systemInfo.sdkInt : '';
     return ''
-      + '<div class="m3e-card"><h3>壁纸与动态取色</h3>'
+      + '<div class="m3e-card" data-coord="' + (FW.Identity ? FW.Identity.sectorCode(0, 1) : 'NGC 224 · 外缘') + '"><h3>壁纸与动态取色<span class="ledger-no">01 / 04</span></h3>'
       + '<p>上传壁纸后按 AOSP Monet 同款 <b>QuantizerWsmeans + Score</b> 量化打分取种，'
       + '再由 HCT 生成完整浅/深色板并应用到全界面与画布色板。壁纸同时作为界面背景。</p>'
       + '<label class="m3e-drop" for="m3eFile">'
@@ -148,10 +164,13 @@
       + '  <button class="btn ghost small" type="button" data-action="game-seed">从当前画面取色</button>'
       + '  <button class="btn ghost small" type="button" data-action="clear-wallpaper">清除壁纸与取色</button></div>'
       + '<div class="m3e-seeds">' + seeds + '</div>'
+      + '<div class="m3e-source"><i class="pulse-dot"></i><span>系统动态色：<b>' + srcLabel + srcSdk + '</b></span>'
+      + '<button class="btn ghost small" type="button" data-action="apply-system">读取系统主题</button></div>'
+      + '<div class="coord-foot">QUANTIZER · WSMEANS + SCORE / HCT</div>'
       + '<div class="m3e-note" style="margin-top:10px">当前种子：<b data-m3e-value="customHex">' + (s.customHex || '—') + '</b>'
       + ' · 取色源：<b data-m3e-value="seed">' + (Tm.PRESETS[s.seed] ? Tm.PRESETS[s.seed].label : s.seed) + '</b></div>'
       + '</div>'
-      + '<div class="m3e-card"><h3>配色编排</h3><p>种子预设、动态色风格与表面层级，均由 HCT 单一真源派生。</p>'
+      + '<div class="m3e-card" data-coord="STYLE · 04 VARIANTS"><h3>配色编排<span class="ledger-no">02 / 04</span></h3><p>种子预设、动态色风格与表面层级，均由 HCT 单一真源派生；默认青蓝整套角色同源派生，非单点换色。</p>'
       + '<div class="m3e-seeds" style="margin-bottom:10px">' + presetHTML + '</div>'
       + seg('style', '动态色风格', 'Tonal Spot / Spritz / Vibrant / Expressive 四种 CoreSpec', styleItems, s.style)
       + seg('dark', '明暗模式', '也可跟随系统 prefers-color-scheme', [
@@ -168,13 +187,13 @@
 
   function lookTab() {
     const s = st();
-    return '<div class="m3e-card"><h3>形状与排版 · Expressive</h3>'
+    return '<div class="m3e-card" data-coord="SHAPE · SPRING"><h3>形状与排版 · Expressive<span class="ledger-no">03 / 04</span></h3>'
       + '<p>大圆角、容器形变与 spring 动效是 M3 Expressive 的核心；两档滑块可一路调到克制或张扬。</p>'
       + sl('fontScale', '界面字号', '全局 typescale 缩放', 0.82, 1.34, 0.02, '×')
       + sl('shapeScale', '形状幅度', '圆角倍率：1 = Expressive 默认', 0.45, 1.6, 0.05, '×')
       + sl('motionScale', '动效时长', 'spring / emphasized 时长倍率', 0.4, 1.7, 0.05, '×')
       + '</div>'
-      + '<div class="m3e-card"><h3>涟漪与粒子</h3>'
+      + '<div class="m3e-card" data-coord="RIPPLE · 450/375/7000"><h3>涟漪与粒子<span class="ledger-no">04 / 04</span></h3>'
       + '<p>Framework RippleShader 真移植：450ms enter / 375ms exit / 7000ms noise、'
       + '三尺度连续亚像素粒子场、turbulence 三圆与 SDF 遮罩；无 WebGL2 时走 Canvas2D 细粒子降级。</p>'
       + sl('sparkleDensity', '金粉飘散密度', '连续粒子场密度（不再有方块量化档）', 0.35, 2.0, 0.05, '×')
@@ -182,7 +201,7 @@
       + sw('stretch', 'StretchEdge 越界回弹', '滚动容器 / 滑块越界用 AOSP 欠阻尼弹簧')
       + sw('reducedOverride', '强制减弱动效', '覆盖系统 prefers-reduced-motion')
       + '</div>'
-      + '<div class="m3e-card"><h3>壁纸呈现</h3>'
+      + '<div class="m3e-card" data-coord="WALLPAPER · FLAT"><h3>壁纸呈现<span class="ledger-no">05 / 04</span></h3>'
       + sl('wallpaperBlur', '背景模糊', '壁纸层高斯模糊半径', 0, 40, 1, 'px')
       + sl('wallpaperDim', '背景压暗', '壁纸之上表面色遮罩不透明度', 0.25, 0.95, 0.01, '')
       + '</div>';
@@ -190,13 +209,13 @@
 
   function soundTab() {
     const s = st();
-    return '<div class="m3e-card"><h3>声音</h3>'
+    return '<div class="m3e-card" data-coord="AUDIO · WEB OSC"><h3>声音<span class="ledger-no">06 / 04</span></h3>'
       + '<p>全部音效由 Web Audio 振荡器实时合成，零音频文件；主增益节点为音量单一真源。</p>'
       + sl('audioVolume', '主音量', '作用于合成器 master gain', 0, 1, 0.02, '')
       + sw('muted', '静音', '保留音量设置，仅暂时无声')
       + sw('uiSound', '界面音效', '切换设置项时的轻反馈音')
       + '</div>'
-      + '<div class="m3e-card"><h3>触感</h3>'
+      + '<div class="m3e-card" data-coord="HAPTIC · 8MS"><h3>触感<span class="ledger-no">07 / 04</span></h3>'
       + sw('vibrate', '轻震动', '开关与按钮点按时的 8ms 触觉反馈（需设备支持）')
       + '<p class="m3e-note" style="margin-top:10px">Android 系统动态色（Monet）没有 Web 标准接口，'
       + 'WebView 无法读取 wallpaperColors；本项目改用「上传壁纸 / 游戏画面截图 + MCU 量化」'
@@ -204,8 +223,40 @@
       + '</div>';
   }
 
+  function dataTab() {
+    const sum = pendingParsed ? pendingParsed.summary : null;
+    const fmtT = v => v == null ? '—' : (Math.floor(v / 60) + ':' + String(Math.floor(v % 60)).padStart(2, '0'));
+    return '<div class="m3e-card" data-coord="ARCHIVE · FNV-1A"><h3>航志导出 / 导入<span class="ledger-no">09 / 04</span></h3>'
+      + '<p>一份 .json 携带完整本机数据：航段进度（FNV-1a 校验信封）、最佳纪录、个性化设置与壁纸。'
+      + '导入前先解码校验，任何一步失败零写入；确认后自动重载，让存档、主题与壁纸按同一份数据重建。</p>'
+      + '<div class="m3e-data-grid"><div class="m3e-data-actions">'
+      + '  <button class="btn ghost small" type="button" data-action="export-file">导出航志文件</button>'
+      + '  <button class="btn ghost small" type="button" data-action="import-file">选择航志文件</button>'
+      + '  <button class="btn ghost small" type="button" data-action="copy-text">复制为文本</button>'
+      + '</div>'
+      + '<input id="m3eImportFile" class="m3e-file" type="file" accept="application/json,.json,.txt">'
+      + '<textarea id="m3eImportText" class="m3e-textarea" placeholder="也可把导出的 JSON 粘贴到这里，再点「解析文本」">'
+      + escText(importText) + '</textarea>'
+      + '<div class="m3e-data-actions">'
+      + '  <button class="btn ghost small" type="button" data-action="parse-text">解析文本</button>'
+      + '  <button class="btn ghost small" type="button" data-action="clear-text">清空</button>'
+      + '</div>'
+      + (sum ? '<div class="m3e-summary">待导入：<b>' + sum.kind + '</b>'
+          + ' · 航时 <b>' + fmtT(sum.time) + '</b> · 清除 <b>' + (sum.kills ?? '—') + '</b>'
+          + ' · 星尘 <b>' + (sum.crystals ?? '—') + '</b><br>'
+          + '含进度 ' + (sum.hasGame ? '是' : '否') + ' · 含设置 ' + (sum.hasSettings ? '是' : '否')
+          + ' · 含壁纸 ' + (sum.hasWallpaper ? '是' : '否')
+          + (sum.exportedAt ? '<br>导出于 ' + escText(sum.exportedAt) : '') + '</div>'
+          + '<button class="btn primary small" type="button" data-action="confirm-import">确认覆盖并重载</button>' : '')
+      + '<div class="coord-foot">FILE · CLIPBOARD · WEBVIEW FALLBACK</div>'
+      + '</div></div>';
+  }
+  function escText(v) {
+    return String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+  }
+
   function aboutTab() {
-    return '<div class="m3e-card"><h3>关于这一版</h3>'
+    return '<div class="m3e-card" data-coord="BUILD · CI"><h3>关于这一版<span class="ledger-no">08 / 04</span></h3>'
       + '<p>全量 Vite 工程：单 module 入口，业务脚本与 CSS 由 Vite 打包，CI 构建 dist 并发布 Pages。'
       + '可视化层按 Material Design 3 Expressive 重写；动态色、涟漪、弹簧与控件几何取自 '
       + 'android-17.0.0_r1 / MDC-Android 1.14.0 / Material Color Utilities 真源码转译。</p>'
@@ -221,6 +272,7 @@
     { k: 'color', t: '动态色彩', fn: colorTab },
     { k: 'look', t: '外观动效', fn: lookTab },
     { k: 'sound', t: '声音触感', fn: soundTab },
+    { k: 'data',  t: '航志数据', fn: dataTab },
     { k: 'about', t: '关于', fn: aboutTab },
   ];
   function render() {
@@ -312,17 +364,64 @@
         ensureDefaults();
         try { localStorage.removeItem((FW.CFG && FW.CFG.THEME && FW.CFG.THEME.KEY) || 'frostwaste.theme'); } catch (err) {}
         try { localStorage.removeItem(KEY); } catch (err) {}
-        commit({ seed: 'indigo', style: 'tonal_spot', dark: true, monochrome: false, hueShift: 0, customHex: null, wallpaper: null });
+        systemInfo = null;
+        commit({ seed: 'teal', style: 'tonal_spot', dark: true, monochrome: false, hueShift: 0, customHex: null, wallpaper: null });
         render();
         return;
       }
       if (a === 'clear-wallpaper') {
         seedCandidates = [];
-        commit({ wallpaper: null, seed: 'indigo', customHex: null });
+        commit({ wallpaper: null, seed: 'teal', customHex: null });
         render(); return;
       }
       if (a === 'game-seed') { gameSeed(); return; }
       if (a === 'probe') { render(); return; }
+      if (a === 'apply-system') {
+        (async () => {
+          try {
+            systemInfo = await FW.MonetBridge.applySystem();
+            if (FW.Game && FW.Game.toast) FW.Game.toast('系统主题已读取 · ' + systemInfo.label);
+            render();
+          } catch (e) { if (FW.Game && FW.Game.toast) FW.Game.toast('读取失败，已保留当前配色'); }
+        })();
+        return;
+      }
+      if (a === 'export-file') {
+        const S = FW.SaveTransfer;
+        if (!S) return;
+        const text = S.serialize(S.buildBundle());
+        importText = text;
+        S.download(text, S.fileName());
+        if (FW.Game && FW.Game.toast) FW.Game.toast('航志已导出');
+        render(); return;
+      }
+      if (a === 'import-file') {
+        const f = root.querySelector('#m3eImportFile'); if (f) f.click(); return;
+      }
+      if (a === 'copy-text') {
+        const S = FW.SaveTransfer; if (!S) return;
+        importText = S.serialize(S.buildBundle());
+        S.copyText(importText).then(ok => {
+          if (FW.Game && FW.Game.toast) FW.Game.toast(ok ? '航志已复制，可粘贴保存' : '复制受限，请长按文本区手动复制');
+          render();
+        }); return;
+      }
+      if (a === 'parse-text') {
+        const ta = root.querySelector('#m3eImportText');
+        importText = ta ? ta.value : '';
+        try { pendingParsed = FW.SaveTransfer.parse(importText); }
+        catch (e) { pendingParsed = null; if (FW.Game && FW.Game.toast) FW.Game.toast(e.message); }
+        render(); return;
+      }
+      if (a === 'clear-text') { importText = ''; pendingParsed = null; render(); return; }
+      if (a === 'confirm-import') {
+        if (!pendingParsed) return;
+        FW.SaveTransfer.apply(pendingParsed).then(() => {
+          if (FW.Game && FW.Game.toast) FW.Game.toast('导入完成 · 正在重建航志');
+          setTimeout(() => { try { location.reload(); } catch (e) {} }, 420);
+        }).catch(e => { if (FW.Game && FW.Game.toast) FW.Game.toast('导入失败：' + e.message); });
+        return;
+      }
     }
     const preset = e.target.closest('[data-preset]');
     if (preset) {
@@ -337,6 +436,15 @@
 
   root.addEventListener('change', e => {
     if (e.target && e.target.id === 'm3eFile' && e.target.files[0]) handleImage(e.target.files[0]);
+    if (e.target && e.target.id === 'm3eImportFile' && e.target.files[0]) {
+      const F = e.target.files[0];
+      FW.SaveTransfer.readFileAsText(F).then(txt => {
+        importText = txt;
+        try { pendingParsed = FW.SaveTransfer.parse(txt); }
+        catch (err) { pendingParsed = null; if (FW.Game && FW.Game.toast) FW.Game.toast(err.message); }
+        render();
+      }).catch(err => { if (FW.Game && FW.Game.toast) FW.Game.toast(err.message); });
+    }
   });
   root.addEventListener('dragover', e => { const d = e.target.closest('.m3e-drop'); if (d) { e.preventDefault(); d.classList.add('dragover'); } });
   root.addEventListener('dragleave', e => { const d = e.target.closest('.m3e-drop'); if (d) d.classList.remove('dragover'); });
@@ -383,6 +491,10 @@
     writeInstant();
     try { if (T()) T().build(); } catch (e) {}
     writeInstant();
+    /* 只探测、不自动改色：安卓 11 及以下按四级降级链安静回退，绝不抛未处理拒绝 */
+    if (FW.MonetBridge) {
+      try { FW.MonetBridge.probeSystemColors().then(r => { systemInfo = r; }).catch(() => {}); } catch (e) {}
+    }
   }
   function onBoot() { setTimeout(applyStartup, 0); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', onBoot);

@@ -1,4 +1,4 @@
-/* data.js —— 玩家装的是语法：部件实例 / 词条框 / 品质派生 / 占位交换。
+/* data.js —— 玩家装的是语法：部件实例 / 航律框 / 品质派生 / 占位交换。
    唯一真源：inv.parts 是拥有的全部部件实例；frame.c/e/n 只是 uid 引用，
    因此「同一个部件只能装进一个框」由 findOwner 反查保证，绝不复制实例。 */
 (function () {
@@ -139,7 +139,7 @@
   }
 
   /* ② 占位与交换：选中的部件若已在别的框，就与那个框的对应部件互换，不复制。
-     未装配的部件被选中时，原部件退回库存（它本就在 inv.parts 全集里）。 */
+     未编排的部件被选中时，原部件退回库存（它本就在 inv.parts 全集里）。 */
   function assign(frames, frame, slot, u, inv) {
     const p = byUid(inv, u);
     if (!p) return { ok:false, reason:'部件不存在' };

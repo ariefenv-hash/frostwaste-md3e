@@ -1,0 +1,8 @@
+{
+  "appId": "com.ariefenv.orbitaldrift",
+  "appName": "星墟 · 轨道航志",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "android": { "allowMixedContent": true },
+  "plugins": { "CapacitorHttp": { "enabled": false } }
+}

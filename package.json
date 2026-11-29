@@ -3,7 +3,7 @@
   "version": "3.0.0",
   "private": true,
   "type": "module",
-  "description": "霜墟：词条荒野 · MD3 Expressive 全量 Vite 版（动态取色 / 个性化设置 / AOSP RippleShader）",
+  "description": "星墟 · 轨道航志 · MD3 Expressive 全量 Vite 版（动态取色 / 个性化设置 / AOSP RippleShader）",
   "scripts": { "dev": "vite", "build": "vite build", "preview": "vite preview" },
   "devDependencies": { "vite": "^6.3.5" }
 }
