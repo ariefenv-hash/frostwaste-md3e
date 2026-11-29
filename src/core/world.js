@@ -210,8 +210,10 @@
     }
     for (const e of game.enemies) {
       const px = x + w / 2 + (e.x - game.player.x) * sc, py = y + h / 2 + (e.y - game.player.y) * sc;
-      ctx.fillStyle = e.boss ? (canvas().boss || '#00838F') : (canvas().minimapEnemy || '#FFB4AB');
-      ctx.beginPath(); ctx.arc(px, py, e.boss ? 4 : 2, 0, Math.PI * 2); ctx.fill();
+      /* 小地图与场景同源：用保证可见的敌人色，并按族群给不同尺寸/形状 */
+      ctx.fillStyle = e.boss ? (canvas().boss || '#00838F') : (e.color || canvas().minimapEnemy || '#FFB4AB');
+      const mr = e.boss ? 4 : (e.family === 'structure' ? 2.6 : 2);
+      ctx.beginPath(); ctx.arc(px, py, mr, 0, Math.PI * 2); ctx.fill();
     }
     /* 飞船：三角形航向标记，不是圆点 */
     ctx.fillStyle = canvas().minimapPlayer || '#7FD4E8';

@@ -175,8 +175,26 @@
       tertiary: t.tertiary, secondary: t.secondary,
       player: t.primary, playerEdge: t.onPrimaryContainer, playerGlow: t.primaryContainer,
       bullet: t.primaryContainer, bulletRule: t.tertiary,
-      enemy: [t.tertiary, t.secondary, t.primary, t.tertiaryContainer, t.secondaryContainer],
+      /* 敌人色板：10 类逐项从高对比 tone 派生，不再复用 container 暗色。
+         旧数组第 4/5 项是 tertiaryContainer / secondaryContainer（tone 30、亮度≈70），
+         在 tone 5~8 的深空地面上几乎不可见 —— 用户反馈「黑色敌人」的根因之一。
+         深色模式用亮 tone 74~90，浅色模式镜像到 10~26，保证与地面始终拉开对比。 */
+      enemy: (() => {
+        const roles = ['tertiary','primary','secondary','primary','tertiary','secondary','primary','tertiary','secondary','tertiary'];
+        const tones = [82, 86, 78, 90, 80, 76, 84, 88, 74, 80];
+        return roles.map((role, i) => tone(P[role], dark ? tones[i] : 100 - tones[i]));
+      })(),
       enemyEdge: t.outline,
+      /* 中性航标：轮廓环 / 外发光 / 尾迹不跟主题色相走，任何取色下都清晰可辨。
+         深色底→中性近白，浅色底→中性近黑，与「扁平态」一致，不是复古描边。 */
+      enemyRim: tone(P.neutral, dark ? 96 : 10),
+      enemyGlow: tone(P.primary, dark ? 68 : 38),
+      enemyTrail: tone(P.tertiary, dark ? 76 : 30),
+      enemyFamily: {
+        drift:     tone(P.primary,   dark ? 84 : 22),
+        structure: tone(P.secondary, dark ? 78 : 26),
+        raider:    tone(P.tertiary,  dark ? 86 : 18),
+      },
       boss: t.tertiary, bossGlow: t.tertiaryContainer,
       ring: t.primary, ringRule: t.tertiary,
       particle: t.primaryContainer,

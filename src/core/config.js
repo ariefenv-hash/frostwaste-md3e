@@ -48,14 +48,40 @@
     { name:'静默星湖',   ground:'#0b1c28', grid:'#1e3d4d', deco:'#6fa9bd', density:4, shape:'comet'   },
   ];
 
+  /* 敌人族群 —— A17 landroid Universe.kt / Planet.kt 的概念二次转化：
+       漂移族 drift     ~ 浮游群 / 等离子群 / 深空漂体（轻、快、脉动）
+       构体族 structure ~ 岩芯 / 轨道构体 / 中继棱（厚、慢、带轨道环）
+       掠影族 raider    ~ 磁感游体 / 哨艇 / 回声群（有翼、侧倾、推进焰）
+     family / glyph / motion 只驱动视觉与可辨识度，不改变数值平衡。
+     原 5 类的 id / unlock / hp / speed / dmg / r / weight / shard 逐值保留。 */
   const ENEMIES = [
-    { id:'wisp',     name:'游离体',     unlock:0,   hp:26,  speed:52, dmg:7,  r:11, color:'#8fd3e8', shape:'diamond', weight:1.00, shard:1 },
-    { id:'golem',    name:'岩芯卫',     unlock:45,  hp:70,  speed:34, dmg:12, r:16, color:'#82919c', shape:'hex',     weight:0.80, shard:2 },
-    { id:'bat',      name:'掠影体',     unlock:100, hp:34,  speed:88, dmg:9,  r:9,  color:'#a9b8e8', shape:'tri',     weight:0.90, shard:1 },
+    { id:'wisp',     name:'游离体',     unlock:0,   hp:26,  speed:52, dmg:7,  r:11, color:'#8fd3e8', shape:'diamond', weight:1.00, shard:1,
+      family:'drift',     glyph:'diamond', motion:'pulse',  label:'NGC 浮游群' },
+    { id:'mote',     name:'浮游群',     unlock:20,  hp:18,  speed:70, dmg:5,  r:8,  color:'#a9e8dd', shape:'mote',    weight:1.10, shard:1,
+      family:'drift',     glyph:'mote',    motion:'flicker',label:'磁层孢子' },
+    { id:'golem',    name:'岩芯卫',     unlock:45,  hp:70,  speed:34, dmg:12, r:16, color:'#82919c', shape:'hex',     weight:0.80, shard:2,
+      family:'structure', glyph:'hex',     motion:'spin',   label:'岩芯蠕群' },
+    { id:'comet',    name:'彗迹体',     unlock:75,  hp:30,  speed:100,dmg:8,  r:10, color:'#c6d8f0', shape:'comet',   weight:0.85, shard:2,
+      family:'drift',     glyph:'comet',   motion:'trail',  label:'冰晶环碎屑' },
+    { id:'bat',      name:'掠影体',     unlock:100, hp:34,  speed:88, dmg:9,  r:9,  color:'#a9b8e8', shape:'tri',     weight:0.90, shard:1,
+      family:'raider',    glyph:'tri',     motion:'bank',   label:'磁感游体' },
+    { id:'relay',    name:'中继棱',     unlock:135, hp:58,  speed:38, dmg:10, r:14, color:'#b6c8b0', shape:'relay',   weight:0.70, shard:3,
+      family:'structure', glyph:'relay',   motion:'orbit',  label:'沉默阵列节点' },
     { id:'archer',   name:'远程哨艇', unlock:170, hp:52,  speed:42, dmg:11, r:13, color:'#c6a98a', shape:'square',  weight:0.70, shard:3, ranged:true, range:260,
-      shootCd:1.7, bulletSpeed:230, bulletDmgMul:0.7, bulletLife:2.6, keepRatio:0.8, rangeMul:1.3 },
-    { id:'colossus', name:'巨构体',   unlock:250, hp:150, speed:28, dmg:18, r:22, color:'#6f8fa6', shape:'oct',     weight:0.45, shard:5 },
+      shootCd:1.7, bulletSpeed:230, bulletDmgMul:0.7, bulletLife:2.6, keepRatio:0.8, rangeMul:1.3,
+      family:'raider',    glyph:'square',  motion:'orbit',  label:'轨道哨艇' },
+    { id:'lancer',   name:'突进艇',     unlock:210, hp:44,  speed:96, dmg:13, r:11, color:'#e0b7a6', shape:'lancer',  weight:0.60, shard:3,
+      family:'raider',    glyph:'lancer',  motion:'bank',   label:'曲率突进体' },
+    { id:'colossus', name:'巨构体',   unlock:250, hp:150, speed:28, dmg:18, r:22, color:'#6f8fa6', shape:'oct',     weight:0.45, shard:5,
+      family:'structure', glyph:'oct',     motion:'pulse',  label:'巨构轨道体' },
+    { id:'wraith',   name:'回声群',     unlock:300, hp:90,  speed:60, dmg:15, r:18, color:'#c8b6e8', shape:'wraith',  weight:0.40, shard:4,
+      family:'raider',    glyph:'wraith',  motion:'flicker',label:'深空回声群' },
   ];
+  const FAMILIES = {
+    drift:     { label:'星尘漂移族', code:'DRIFT' },
+    structure: { label:'岩芯构体族', code:'STRUCT' },
+    raider:    { label:'掠影哨艇族', code:'RAIDER' },
+  };
 
   /* 平衡数值集中区：掉落、商店、奖励、属性成长的唯一定义处 */
   const BALANCE = {
@@ -105,7 +131,7 @@
       ] },
     },
 
-    TIERS, CONDS, EFFECTS, BIOMES, ENEMIES, BALANCE,
+    TIERS, CONDS, EFFECTS, BIOMES, ENEMIES, FAMILIES, BALANCE,
     MAX_TIER: TIERS.length - 1,
     COUNT_BASES: [1, 2, 3, 4, 5, 6],
 
