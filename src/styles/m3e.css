@@ -68,9 +68,14 @@
   --m3e-dur-long: calc(520ms * var(--m3e-motion-scale));
 
   /* ---- 高度 ---- */
-  --m3e-elev-1: 0 1px 2px rgba(0,0,0,.30), 0 2px 8px rgba(0,0,0,.18);
-  --m3e-elev-2: 0 2px 6px rgba(0,0,0,.34), 0 8px 20px rgba(0,0,0,.22);
-  --m3e-elev-3: 0 6px 12px rgba(0,0,0,.38), 0 18px 44px rgba(0,0,0,.30);
+  /* 扁平化：M3E 用 surface-container 分层，不再用投影表现层级。
+     旧 elevation 阴影在深色底上形成「复古描边+暗边」，已全部退役。 */
+  --m3e-elev-1: none;
+  --m3e-elev-2: none;
+  --m3e-elev-3: none;
+  /* 亮色填充控件上的中性近黑字（避免 M3 同色相深绿字与绿色底混淆） */
+  --m3e-on-filled: #0A0E0F;
+  --m3e-on-tonal: #F5F8F8;
 
   /* ---- 排版：M3 typescale（Roboto Flex 可变轴由系统字体栈近似，零外部请求） ---- */
   --font-display: "Roboto Flex", "SF Pro Display", system-ui, -apple-system,
@@ -174,7 +179,7 @@ body.has-wallpaper #game { opacity: .90; }
   padding: 6px 13px;
   border-radius: var(--r-m);
   background: color-mix(in srgb, var(--md-sys-color-surface-container-high) 86%, transparent);
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 70%, transparent);
+  border: 1px solid transparent;
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   box-shadow: var(--m3e-elev-1);
   transition: border-radius var(--m3e-dur-medium) var(--m3e-ease-spring),
@@ -201,7 +206,7 @@ body.has-wallpaper #game { opacity: .90; }
   position: relative; overflow: hidden; height: 24px;
   border-radius: var(--r-full);
   background: color-mix(in srgb, var(--md-sys-color-surface-container-highest) 88%, transparent);
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
+  border: 1px solid transparent;
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   box-shadow: var(--m3e-elev-1);
 }
@@ -210,7 +215,7 @@ body.has-wallpaper #game { opacity: .90; }
   display: flex; align-items: center; justify-content: center; gap: 7px;
   font-size: calc(10.5px * var(--m3e-font-scale)); font-weight: 750;
   letter-spacing: .04em; color: var(--md-sys-color-on-surface);
-  text-shadow: 0 1px 3px rgba(0,0,0,.55); pointer-events: none;
+  pointer-events: none;
 }
 .bar > span b { color: var(--md-sys-color-primary); }
 .bar .fill {
@@ -232,9 +237,9 @@ body.has-wallpaper #game { opacity: .90; }
   position: relative; overflow: hidden;
   padding: 9px 13px; border-radius: var(--r-m);
   background: var(--md-sys-color-surface-container);
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 70%, transparent);
+  border: 1px solid transparent;
   /* 航志冠线：替代「文字左边一条彩色竖标」 */
-  border-top: 1px solid var(--md-sys-color-outline-variant);
+  border-top: 1px solid transparent;
   border-radius: var(--r-s);
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   box-shadow: var(--m3e-elev-1);
@@ -268,7 +273,7 @@ body.has-wallpaper #game { opacity: .90; }
   clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
   background: var(--md-sys-color-surface-container-high);
   color: var(--md-sys-color-on-surface);
-  border-top: 1px solid var(--md-sys-color-outline-variant);
+  border-top: 1px solid transparent;
   font-size: calc(11.5px * var(--m3e-font-scale)); font-weight: 620;
   box-shadow: var(--m3e-elev-2);
   animation: m3e-snack var(--m3e-dur-long) var(--m3e-ease-spring) both;
@@ -284,7 +289,7 @@ body.has-wallpaper #game { opacity: .90; }
   position: absolute; right: 14px; top: calc(74px + env(safe-area-inset-top));
   padding: 8px; border-radius: var(--r-l);
   background: color-mix(in srgb, var(--md-sys-color-surface-container) 90%, transparent);
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 70%, transparent);
+  border: 1px solid transparent;
   backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
   box-shadow: var(--m3e-elev-2);
   transition: border-radius var(--m3e-dur-medium) var(--m3e-ease-spring);
@@ -350,7 +355,7 @@ body.has-wallpaper #game { opacity: .90; }
   border-radius: var(--r-full);
   border: 1px solid transparent;
   background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
+  color: var(--m3e-on-filled);
   font-family: var(--font-display); font-size: calc(14px * var(--m3e-font-scale));
   font-weight: 760; letter-spacing: .01em;
   cursor: pointer; user-select: none; -webkit-user-select: none;
@@ -365,17 +370,17 @@ body.has-wallpaper #game { opacity: .90; }
 .btn:hover, .tbtns button:hover, .slot-tabs button:hover, .tabs button:hover,
 .m3-group > button:hover, .theme-chip:hover, .style-card:hover {
   transform: translateY(-2px); border-radius: var(--r-m);
-  box-shadow: var(--m3e-elev-2); filter: brightness(1.06);
+  box-shadow: none;
 }
 .btn:active, .tbtns button:active, .slot-tabs button:active, .tabs button:active,
 .m3-group > button:active, .theme-chip:active, .style-card:active {
   transform: scale(.955); border-radius: var(--r-s);
   box-shadow: var(--m3e-elev-1);
 }
-.btn.primary { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+.btn.primary { background: var(--md-sys-color-primary); color: var(--m3e-on-filled); }
 .btn.ghost, .btn.buy {
   background: var(--md-sys-color-secondary-container, var(--md-sys-color-surface-container-high));
-  color: var(--md-sys-color-on-secondary-container, var(--md-sys-color-on-surface));
+  color: var(--m3e-on-tonal);
 }
 .btn.small { min-height: 38px; padding: 0 15px; font-size: calc(12px * var(--m3e-font-scale)); }
 .btn.off, .buy.off { filter: grayscale(.7) brightness(.72); cursor: not-allowed; }
@@ -387,7 +392,7 @@ body.has-wallpaper #game { opacity: .90; }
 .btn::before, .tbtns button::before, .slot-tabs button::before, .tabs button::before,
 .m3-group > button::before, .theme-chip::before, .style-card::before {
   content: ""; position: absolute; inset: 0; z-index: -1;
-  background: currentColor; opacity: 0;
+  background: var(--m3e-on-filled); opacity: 0;
   transition: opacity var(--m3e-dur-short) var(--m3e-ease-standard);
 }
 .btn:hover::before, .tbtns button:hover::before, .slot-tabs button:hover::before,
@@ -416,7 +421,7 @@ body.has-wallpaper #game { opacity: .90; }
   display: inline-flex; align-items: center; gap: 6px;
   padding: 6px 12px; border-radius: var(--r-s);
   background: var(--md-sys-color-surface-container-high);
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 70%, transparent);
+  border: 1px solid transparent;
   color: var(--md-sys-color-on-surface-variant);
   font-size: calc(11.5px * var(--m3e-font-scale)); font-weight: 650;
 }
@@ -468,7 +473,7 @@ body.has-wallpaper #game { opacity: .90; }
   color: var(--md-sys-color-on-tertiary-container);
   font-size: calc(14px * var(--m3e-font-scale)); font-weight: 800;
 }
-.tbtns button#btnDash { background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
+.tbtns button#btnDash { background: var(--md-sys-color-primary-container); color: var(--m3e-on-tonal); }
 
 /* ==========================================================================
    Overlay / Dialog —— M3 Expressive 容器变形 + scrim + emphasized 进入
@@ -488,7 +493,7 @@ body.has-wallpaper #game { opacity: .90; }
   padding: clamp(20px, 3vw, 34px);
   border-radius: var(--r-xl);
   background: var(--md-sys-color-surface-container-high);
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 80%, transparent);
+  border: 1px solid transparent;
   box-shadow: var(--m3e-elev-3);
   animation: m3e-dialog var(--m3e-dur-long) var(--m3e-ease-spring) both;
 }
@@ -512,8 +517,8 @@ body.has-wallpaper #game { opacity: .90; }
   padding: 10px 15px; border-radius: var(--r-m);
   background: var(--md-sys-color-secondary-container, var(--md-sys-color-surface-container));
   color: var(--md-sys-color-on-secondary-container, var(--md-sys-color-on-surface));
-  border-top: 1px solid var(--md-sys-color-outline-variant);
-  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  border-top: 1px solid transparent;
+  border-bottom: 1px solid transparent;
   border-radius: 0;
   text-align: center;
 }
@@ -533,7 +538,7 @@ h3 { font-size: var(--fs-title); margin: 18px 0 8px; }
 .seed-row, .theme-hue, .shopbar, .invtitle, .scoreline, .ball-row, .ball-meta {
   padding: 13px 15px; border-radius: var(--r-l);
   background: var(--md-sys-color-surface-container);
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 62%, transparent);
+  border: 1px solid transparent;
   transition: border-radius var(--m3e-dur-medium) var(--m3e-ease-spring),
               transform var(--m3e-dur-medium) var(--m3e-ease-spring),
               background-color var(--m3e-dur-short) var(--m3e-ease-standard);
@@ -564,7 +569,7 @@ h3 { font-size: var(--fs-title); margin: 18px 0 8px; }
   display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px;
   border-radius: var(--r-full);
   background: var(--md-sys-color-surface-container-low);
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 75%, transparent);
+  border: 1px solid transparent;
 }
 .slot-tabs button, .tabs button, .m3-group > button, .seg-btn {
   min-height: 38px; padding: 0 14px; border-radius: var(--r-full);
@@ -580,7 +585,7 @@ h3 { font-size: var(--fs-title); margin: 18px 0 8px; }
   flex-direction: column; gap: 5px; min-height: 92px; padding: 12px;
   border-radius: var(--r-l); background: var(--md-sys-color-surface-container-low);
   color: var(--md-sys-color-on-surface); box-shadow: none;
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 70%, transparent);
+  border: 1px solid transparent;
   font-size: calc(12.5px * var(--m3e-font-scale));
 }
 .style-card small, .theme-chip small { color: var(--md-sys-color-on-surface-variant); font-size: calc(10px * var(--m3e-font-scale)); font-weight: 600; }
@@ -644,7 +649,7 @@ h3 { font-size: var(--fs-title); margin: 18px 0 8px; }
 }
 .m3-switch.is-checked .m3-switch-thumb,
 .m3-switch[aria-checked="true"] .m3-switch-thumb {
-  background: var(--md-sys-color-on-primary); color: var(--md-sys-color-primary);
+  background: var(--m3e-on-filled); color: var(--md-sys-color-primary);
 }
 .m3-switch.is-pressed .m3-switch-thumb { --gw-thumb: 28px; }
 .m3-switch-thumb svg { width: 14px; height: 14px; fill: currentColor; }
@@ -661,7 +666,7 @@ h3 { font-size: var(--fs-title); margin: 18px 0 8px; }
   display: flex; justify-content: space-between; align-items: baseline;
   font-size: calc(11px * var(--m3e-font-scale)); font-weight: 700;
   color: var(--md-sys-color-on-surface-variant);
-  border-bottom: 1px solid var(--md-sys-color-outline-variant); padding-bottom: 3px;
+  border-bottom: 1px solid transparent; padding-bottom: 3px;
 }
 .m3-slider-label b { color: var(--md-sys-color-primary); font-family: var(--font-mono); }
 .m3-slider {
@@ -687,7 +692,12 @@ h3 { font-size: var(--fs-title); margin: 18px 0 8px; }
 .m3-slider.is-stretching { transform: translateX(var(--gw-stretch, 0px)); }
 .m3-slider-ticks { display: flex; justify-content: space-between; padding: 0 4px; }
 .m3-slider-stop { width: 4px; height: 4px; border-radius: 2px; background: var(--md-sys-color-outline); }
-.m3-label { font-size: calc(11px * var(--m3e-font-scale)); color: var(--md-sys-color-on-surface-variant); }
+/* 旧实现硬写浅灰 on-surface-variant，覆盖了按钮的语义前景 —— 亮黄绿底上的
+   「开始新的一局」因此变成几乎看不见的白字（用户所说「白字跟绿色混淆」）。
+   改为继承父级：filled 按钮→中性黑，tonal 按钮→中性白，两段都清晰。 */
+.m3-label { font-size: calc(11px * var(--m3e-font-scale)); color: inherit; }
+/* 行动按钮不是分段按钮的小字标签，恢复 .btn 的 14px 字号 */
+.actions .btn .m3-label, .m3e-foot .btn .m3-label { font-size: inherit; }
 
 /* ==========================================================================
    设置与个性化（独立全屏 Dialog / 手机底部 Sheet）
@@ -704,7 +714,7 @@ h3 { font-size: var(--fs-title); margin: 18px 0 8px; }
   display: flex; flex-direction: column; overflow: hidden;
   border-radius: var(--r-xl);
   background: var(--md-sys-color-surface-container-high);
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 80%, transparent);
+  border: 1px solid transparent;
   box-shadow: var(--m3e-elev-3);
   animation: m3e-dialog var(--m3e-dur-long) var(--m3e-ease-spring) both;
 }
@@ -713,13 +723,14 @@ h3 { font-size: var(--fs-title); margin: 18px 0 8px; }
   padding: 18px 22px 12px;
 }
 .m3e-head .m3e-title { flex: 1; min-width: 0; }
-.m3e-head { border-bottom: 1px solid var(--md-sys-color-outline-variant); }
-/* 竖排航志编号：替代 M3 的「小字 eyebrow + 彩色左标签」 */
+.m3e-head { border-bottom: 1px solid transparent; }
+/* 横排航志编号：单行 caption，不再竖排撑高 header（用户反馈空占很多空间） */
 .m3e-eyebrow {
-  writing-mode: vertical-rl; text-orientation: mixed;
-  font-family: var(--font-mono); font-size: 10px; letter-spacing: .18em;
+  writing-mode: horizontal-tb; text-orientation: mixed;
+  display: block; font-family: var(--font-mono); font-size: 10px; letter-spacing: .18em;
   font-weight: 700; color: var(--md-sys-color-outline);
-  align-self: stretch; padding: 3px 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  line-height: 1.2; margin-bottom: 3px;
 }
 .m3e-title h2 { margin: 2px 0 0; font-size: var(--fs-headline); font-weight: 820; letter-spacing: -.03em; }
 .m3e-icon-btn {
@@ -743,7 +754,7 @@ h3 { font-size: var(--fs-title); margin: 18px 0 8px; }
   font-size: calc(12.5px * var(--m3e-font-scale)); font-weight: 750;
   transition: background-color var(--m3e-dur-short) var(--m3e-ease-standard), transform var(--m3e-dur-medium) var(--m3e-ease-spring);
 }
-.m3e-tab[aria-selected="true"] { background: var(--md-sys-color-secondary-container, var(--md-sys-color-primary-container)); color: var(--md-sys-color-on-secondary-container, var(--md-sys-color-on-primary-container)); }
+.m3e-tab[aria-selected="true"] { background: var(--md-sys-color-secondary-container, var(--md-sys-color-primary-container)); color: var(--m3e-on-tonal); }
 .m3e-tab:active { transform: scale(.94); }
 .m3e-body {
   flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
@@ -756,7 +767,7 @@ h3 { font-size: var(--fs-title); margin: 18px 0 8px; }
   padding: 18px 16px 16px; border-radius: var(--r-l);
   clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
   background: var(--md-sys-color-surface-container);
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 60%, transparent);
+  border: 1px solid transparent;
 }
 .m3e-card::before {
   content: ""; position: absolute; top: 0; left: 16px; right: 16px; height: 1px;
@@ -828,13 +839,13 @@ h3 { font-size: var(--fs-title); margin: 18px 0 8px; }
 .m3e-seed > .seed-cap {
   position: absolute; bottom: 0; left: 0; right: 0; z-index: 2;
   font-family: var(--font-mono); font-size: 8px; text-align: center;
-  color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.75); pointer-events: none;
+  color: var(--m3e-on-tonal); pointer-events: none;
 }
 .m3e-swatch-row { display: flex; gap: 4px; margin-top: 12px; flex-wrap: wrap; }
 .m3e-swatch-row i { flex: 1 1 26px; height: 26px; border-radius: var(--r-xs); }
 .m3e-note { font-size: calc(10.5px * var(--m3e-font-scale)); line-height: 1.6; color: var(--md-sys-color-on-surface-variant); }
 .m3e-note b { color: var(--md-sys-color-primary); }
-.m3e-foot { flex: none; display: flex; gap: 10px; justify-content: flex-end; padding: 12px 22px calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent); }
+.m3e-foot { flex: none; display: flex; gap: 10px; justify-content: flex-end; padding: 12px 22px calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid transparent; }
 .m3e-foot .btn { min-height: 42px; }
 
 /* StretchEdge 越界回弹（由 m3e-controls 写 transform） */
@@ -893,7 +904,7 @@ body.reduced *, body.reduced *::before, body.reduced *::after {
    ========================================================================== */
 .ledger-rule {
   position: relative; height: 12px; margin: 2px 0 10px;
-  border-top: 1px solid var(--md-sys-color-outline-variant);
+  border-top: 1px solid transparent;
 }
 .ledger-rule > i {
   position: absolute; top: -4px; width: 7px; height: 7px;
@@ -937,7 +948,7 @@ body.reduced *, body.reduced *::before, body.reduced *::after {
 .m3e-summary {
   padding: 10px 12px; border-radius: 10px;
   background: var(--md-sys-color-surface-container-low);
-  border-top: 1px solid var(--md-sys-color-outline-variant);
+  border-top: 1px solid transparent;
   font-size: 11.5px; line-height: 1.7; color: var(--md-sys-color-on-surface-variant);
 }
 .m3e-summary b { color: var(--md-sys-color-primary); font-family: var(--font-mono); }
@@ -945,7 +956,7 @@ body.reduced *, body.reduced *::before, body.reduced *::after {
   display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
   padding: 9px 12px; border-radius: 10px;
   background: var(--md-sys-color-surface-container-low);
-  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  border-bottom: 1px solid transparent;
   font-size: 11.5px; color: var(--md-sys-color-on-surface-variant);
 }
 .m3e-source > b { color: var(--md-sys-color-primary); font-family: var(--font-mono); }

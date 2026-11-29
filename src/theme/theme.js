@@ -50,7 +50,9 @@
 
   function seedHex() {
     const s = T.state.seed;
-    if (s.seed === 'custom' && s.customHex) return s.customHex;
+    /* 旧实现写成 s.seed（T.state.seed 是字符串，取 .seed 恒为 undefined），
+       导致 customHex 从未生效、上传壁纸取色实际落到 wildSeedHex。 */
+    if (s === 'custom' && T.state.customHex) return T.state.customHex;
     if (PRESETS[s] && PRESETS[s].hex) return PRESETS[s].hex;
     return wildSeedHex();
   }
@@ -84,6 +86,15 @@
     return tokens;
   }
 
+  /* 扁平化主题：把 M3 同色相的 on-* 前景去色相（chroma→0），保留 tone 与对比度。
+     旧值如亮黄绿底上的 on-primary=#2E3300 是「深橄榄绿」，与绿色底糊成一片，
+     用户要求改中性黑字；去色相后既不跟绿色混淆，对比度也守恒。 */
+  function neutralizeOn(hex) {
+    const h = HCT.Hct.fromInt(HCT.argbFromHex(hex));
+    const tone = h.tone < 50 ? Math.min(h.tone, 16) : Math.max(h.tone, 92);
+    return HCT.hexFromArgb(HCT.solveHctToInt(h.hue, 0, tone));
+  }
+
   function writeCSS(t) {
     const r = document.documentElement.style;
     const map = {
@@ -103,7 +114,17 @@
       'error':t.error, 'on-error':t.onError, 'error-container':t.errorContainer,
       'on-error-container':t.onErrorContainer,
     };
-    for (const k in map) r.setProperty('--md-sys-color-' + k, map[k]);
+    for (const k in map) {
+      let v = map[k];
+      if (k.startsWith('on-') && k !== 'on-surface' && k !== 'on-surface-variant')
+        v = neutralizeOn(v);
+      r.setProperty('--md-sys-color-' + k, v);
+    }
+    /* 语义前景：亮色填充控件恒用中性近黑，深色 tonal 容器恒用中性近白。
+       随 on-primary 的 tone 自适应，浅色模式（primary 变深）会自动翻成白字。 */
+    const opTone = HCT.Hct.fromInt(HCT.argbFromHex(t.onPrimary)).tone;
+    r.setProperty('--m3e-on-filled', opTone < 50 ? '#0A0E0F' : '#F5F8F8');
+    r.setProperty('--m3e-on-tonal', opTone < 50 ? '#F5F8F8' : '#0A0E0F');
     document.body.classList.toggle('theme-dark', T.state.dark);
     document.body.classList.toggle('theme-light', !T.state.dark);
     // M3 Expressive 可变令牌：字号 / 形状幅度 / 动效时长 / 对比度

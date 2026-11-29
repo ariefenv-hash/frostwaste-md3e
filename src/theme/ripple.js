@@ -196,7 +196,20 @@
   }
   function destroy(el, e) {
     entries.delete(el);
-    try { if (e.gl) { const lose = e.gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); } } catch (err) {}
+    /* 真源 md3e-try/RippleEngine.ts 的 dispose() 只删 program/buffer/vao，
+       从不调用 WEBGL_lose_context.loseContext()。旧实现在移除 canvas 前主动丢上下文，
+       Android WebView 上会让 canvas 在最后一帧显示为白/黑 —— 这正是
+       「波纹扩散结束后按钮突然白一下」的根因（headless Chrome 不复现，真机复现）。
+       改成先清成全透明，再移除，上下文交给 GC。 */
+    try {
+      if (e.gl) {
+        e.gl.viewport(0, 0, e.canvas.width, e.canvas.height);
+        e.gl.clearColor(0, 0, 0, 0);
+        e.gl.clear(e.gl.COLOR_BUFFER_BIT);
+      } else if (e.ctx2d) {
+        e.ctx2d.clearRect(0, 0, e.canvas.width, e.canvas.height);
+      }
+    } catch (err) {}
     if (e.canvas && e.canvas.parentNode) e.canvas.parentNode.removeChild(e.canvas);
     if (el.dataset.m3eRipplePosition === '1') el.style.position = '';
   }
@@ -274,6 +287,10 @@
     if (!el) return;
     const r = el.getBoundingClientRect();
     spawn(el, r.left + r.width/2, r.top + r.height/2);
+  }, true);
+  /* 键盘触发没有 pointerup，旧实现会让 session 永远停在 HOLD、canvas 不移除。 */
+  document.addEventListener('keyup', e => {
+    if (e.key === 'Enter' || e.key === ' ') releaseAll();
   }, true);
 
   FW.Ripple = { spawn, releaseAll, CONSTANTS: C,

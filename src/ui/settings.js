@@ -284,7 +284,7 @@
     if (!shell) {
       root.innerHTML =
         '<div class="m3e-dialog" role="dialog" aria-modal="true" aria-label="设置与个性化">'
-        + '<div class="m3e-head"><div class="m3e-title"><div class="m3e-eyebrow">MD3 Expressive</div>'
+        + '<div class="m3e-head"><div class="m3e-title"><div class="m3e-eyebrow">MD3 Expressive · 轨道航志</div>'
         + '<h2>设置与个性化</h2></div>'
         + '<button class="m3e-icon-btn" type="button" data-action="close" aria-label="关闭">'
         + '<svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button></div>'

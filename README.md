@@ -102,3 +102,17 @@ APK：https://github.com/ariefenv-hash/frostwaste-md3e/releases/download/apk-lat
 
 > 纪律已写入 `设计决策说明.md` 第六节：**搬运组件必须连修复过的引擎层、
 > 布局语义与生命周期一起替换，不能只抄控件外观。**
+
+### 补充：真机白闪与视觉收口（第十一轮）
+
+- **白闪根因**：`destroy()` 在移除 canvas 前主动 `loseContext()`，Android WebView 会
+  出现一帧白/黑合成帧（真源 `RippleEngine.dispose()` 从不丢上下文）。改为先清透明再移除；
+  `::before` 状态层改固定中性深色，去掉 hover 提亮，键盘 keyup 补收束。
+- **黑字**：`on-*` 去色相（避免深橄榄绿字与黄绿底混淆）+ `.m3-label` 改 `color: inherit`
+  （旧值硬写浅灰，覆盖了按钮语义前景，是「白字」的真正来源）。
+- **横排编号**：设置页 eyebrow 不再 `writing-mode: vertical-rl` 撑高 header。
+- **扁平化**：`--m3e-elev-*` 全退役为 none，装饰性描边/分隔线透明，层级靠 surface 分层。
+- 顺带修复 `seedHex()` 把字符串当对象取属性导致**自定义取色从未生效**的 bug。
+
+> 纪律见 `设计决策说明.md` 第七节：**headless 通过 ≠ 真机通过；涉及 WebGL 生命周期
+> 与合成层的路径必须回真源逐行核对，实测要量到最内层 span 的 computed style。**
