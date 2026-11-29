@@ -77,16 +77,36 @@ jobs:
           tail -n 12 /tmp/od-build.log
           test -f dist/index.html
 
-      - name: 生成并同步 Android 工程
+      - name: cap add android
+        run: |
+          if ! npx cap add android > /tmp/od-capadd.log 2>&1; then
+            tail -n 30 /tmp/od-capadd.log
+            python3 -c "import pathlib; L=pathlib.Path('/tmp/od-capadd.log').read_text(errors='replace').splitlines(); print('::error:: cap add | '+' | '.join(x.replace('%','%25') for x in L[-25:]))"
+            exit 1
+          fi
+          tail -n 8 /tmp/od-capadd.log
+
+      - name: cap sync android
+        run: |
+          if ! npx cap sync android > /tmp/od-capsync.log 2>&1; then
+            tail -n 40 /tmp/od-capsync.log
+            python3 -c "import pathlib; L=pathlib.Path('/tmp/od-capsync.log').read_text(errors='replace').splitlines(); print('::error:: cap sync | '+' | '.join(x.replace('%','%25') for x in L[-35:]))"
+            exit 1
+          fi
+          tail -n 14 /tmp/od-capsync.log
+
+      - name: 校验 Material You 插件注册
         run: |
           set -e
-          npx cap add android
-          npx cap sync android
-          test -f android/app/src/main/assets/capacitor.plugins.json
-          grep -q 'capacitor-material-you' android/app/src/main/assets/capacitor.plugins.json || {
-            echo 'Material You 插件未注册进 Android 工程'; cat android/app/src/main/assets/capacitor.plugins.json; exit 1; }
-          cat android/app/src/main/assets/capacitor.plugins.json
-          grep -n 'compileSdkVersion\|targetSdkVersion\|minSdkVersion' android/variables.gradle
+          F=android/app/src/main/assets/capacitor.plugins.json
+          test -f "$F" || { echo "::error:: $F 缺失"; exit 1; }
+          cat "$F"
+          grep -q 'capacitor-material-you' "$F" || {
+            python3 -c "import pathlib; print('::error:: 插件未注册 | '+pathlib.Path('$F').read_text()[:600].replace('%','%25'))"; exit 1; }
+
+      - name: 打印 Android 版本变量
+        run: |
+          grep -n 'compileSdkVersion\|targetSdkVersion\|minSdkVersion' android/variables.gradle || echo '::warning:: variables.gradle 未命中版本变量'
 
       - name: Gradle assembleDebug
         working-directory: android
