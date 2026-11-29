@@ -14,6 +14,7 @@
     botanical:  { label:'像素草木',   hex:'#3E8C5A', note:'冷绿 · 低饱和荒原' },
     terracotta: { label:'矿陶赤土',   hex:'#B9603C', note:'暖褐 · 遗迹碑林' },
     wild:       { label:'荒野取色',   hex:null,       note:'按当前坐标哈希取种' },
+    custom:     { label:'壁纸取色',   hex:null,       note:'由壁纸 QuantizerWsmeans + Score 取种' },
   };
   const STYLE_LABELS = {
     tonal_spot: '主要动态 · Tonal Spot',
@@ -24,7 +25,9 @@
   const STYLE_SHORT = { tonal_spot:'Tonal Spot', spritz:'Spritz', vibrant:'Vibrant', expressive:'Expressive' };
 
   const T = {
-    state: { seed:'indigo', style:'tonal_spot', dark:true, monochrome:false, hueShift:0 },
+    state: { seed:'indigo', style:'tonal_spot', dark:true, monochrome:false, hueShift:0,
+             customHex:null, contrast:0, fontScale:1, shapeScale:1, motionScale:1,
+             sparkleDensity:1.05, ripple:true, stretch:true, wallpaper:null },  // M3E 个性化状态（settings 单一真源）
     tokens: null, canvas: null, listeners: [],
     PRESETS, STYLE_LABELS, STYLE_SHORT,
   };
@@ -33,7 +36,7 @@
   /* ---------- 种子 ---------- */
   function wildSeedHex() {
     // 近似取种：由当前坐标分块哈希出一枚 HCT 种子色（跨坐标稳定一致）
-    const g = FW.Game, p = g.player;
+    const g = FW.Game, p = (g && g.player) || { x: 0, y: 0 };
     const cx = RNG.chunkOf(p.x, CFG.CHUNK), cy = RNG.chunkOf(p.y, CFG.CHUNK);
     const h = RNG.hash3(cx, cy, 97, CFG.WORLD_SEED);
     const hue = Math.round(h * 360);
@@ -44,6 +47,7 @@
 
   function seedHex() {
     const s = T.state.seed;
+    if (s.seed === 'custom' && s.customHex) return s.customHex;
     if (PRESETS[s] && PRESETS[s].hex) return PRESETS[s].hex;
     return wildSeedHex();
   }
@@ -90,6 +94,15 @@
     for (const k in map) r.setProperty('--md-sys-color-' + k, map[k]);
     document.body.classList.toggle('theme-dark', T.state.dark);
     document.body.classList.toggle('theme-light', !T.state.dark);
+    // M3 Expressive 可变令牌：字号 / 形状幅度 / 动效时长 / 对比度
+    r.setProperty('--m3e-font-scale', String(T.state.fontScale ?? 1));
+    r.setProperty('--m3e-shape-scale', String(T.state.shapeScale ?? 1));
+    r.setProperty('--m3e-motion-scale', String(T.state.motionScale ?? 1));
+    r.setProperty('--m3e-contrast', String(T.state.contrast ?? 0));
+    const c = T.state.contrast || 0;
+    r.setProperty('--m3e-outline-boost', String(c * 0.18));
+    document.body.classList.toggle('high-contrast', c >= 2);
+    document.body.classList.toggle('medium-contrast', c === 1);
   }
 
   /* ---------- 画布色板：同一套 tonal palette 派生，素材形状照常程序化绘制 ---------- */
@@ -149,7 +162,8 @@
   }
 
   /* ---------- 状态层涟漪（CSS 近似 AOSP RippleDrawable STYLE_PATTERNED） ---------- */
-  const RIPPLE_SEL = '.btn,.chip,.slot,.tbtns button,.m3-switch,.m3-group > button,.theme-chip,.style-card,.slot-tabs button,.tabs button';
+  // 全应用覆盖：所有按钮、开关、滑块、分段、色块、拖拽区都走同一套 Framework RippleShader
+  const RIPPLE_SEL = 'button,.btn,.chip,.slot,.m3-switch,.m3-slider,.m3e-drop,.m3e-seed,.style-card,.theme-chip,.m3-group > button,.slot-tabs button,.tabs button';
   function spawnRipple(el, x, y) {
     if (FW.reduced || !T.state.ripple) return;
     const rect = el.getBoundingClientRect();
@@ -179,7 +193,8 @@
     document.addEventListener('pointerdown', e => {
       const el = e.target.closest(RIPPLE_SEL);
       if (!el || el.disabled) return;
-      spawnRipple(el, e.clientX, e.clientY);
+      if (FW.Ripple) FW.Ripple.spawn(el, e.clientX, e.clientY);
+      else spawnRipple(el, e.clientX, e.clientY);
     }, { passive:true });
   }
 

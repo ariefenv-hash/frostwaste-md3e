@@ -6,6 +6,7 @@
 (function () {
   const FW = (window.FW = window.FW || {});
   let ctx = null, noiseBuf = null, master = null, muted = false, voices = 0;
+  let volume = 1;   // M3E 设置：主音量 0..1（单一真源）
   const MAX_VOICES = 24;
 
   function unlock() {
@@ -15,7 +16,7 @@
     try {
       ctx = new AC();
       master = ctx.createGain();
-      master.gain.value = 0.32;
+      master.gain.value = 0.32 * volume;
       master.connect(ctx.destination);
       // 1 秒伪随机缓冲，循环复用当作噪声源
       const len = Math.floor(ctx.sampleRate);
@@ -105,7 +106,9 @@
   FW.Audio = {
     unlock,
     play(name, opts) { if (!ctx) return; const f = P[name]; if (f) { try { f(opts); } catch (e) {} } },
-    setMuted(v) { muted = !!v; if (master) master.gain.value = muted ? 0 : 0.32; },
+    setVolume(v) { volume = Math.max(0, Math.min(1, Number(v) || 0)); if (!muted && master) master.gain.value = 0.32 * volume; },
+    get volume() { return volume; },
+    setMuted(v) { muted = !!v; if (master) master.gain.value = muted ? 0 : 0.32 * volume; },
     get muted() { return muted; },
     get available() { return !!ctx; },
   };

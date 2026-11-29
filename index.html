@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
-<title>霜墟：词条荒野 · FROSTWASTE · MD3E</title>
-<link rel="stylesheet" href="styles.css">
+<meta name="theme-color" content="#0E0F13">
+<title>霜墟：词条荒野 · FROSTWASTE · MD3 Expressive</title>
 </head>
 <body class="theme-dark">
+<div id="wallpaperLayer" aria-hidden="true"><div class="wp-inner"></div><div class="wp-scrim"></div></div>
 <canvas id="game"></canvas>
 
 <div id="hud">
@@ -39,6 +40,10 @@
   <div id="conversion"></div>
 </div>
 
+<button id="settingsBtn" class="m3-fab" type="button" aria-label="打开设置与个性化" title="设置与个性化">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94a7.07 7.07 0 0 0 .05-.94 7.07 7.07 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.3 7.3 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54a7.3 7.3 0 0 0-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.74 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.07 7.07 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.42.32.66.22l2.39-.96c.5.4 1.04.72 1.62.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.58-.22 1.12-.54 1.62-.94l2.39.96c.24.1.52.02.66-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>
+</button>
+
 <div id="touch">
   <div id="stick"><div id="stickKnob"></div></div>
   <div class="tbtns">
@@ -49,23 +54,8 @@
 
 <div id="toast"></div>
 <div id="overlay" class="hidden"></div>
+<div id="settingsRoot" class="hidden"></div>
 
-<!-- 传统顺序加载 + 全局 FW 命名空间：file:// 直接打开不受 ES Module 的 CORS 限制；
-     Vite dev/build 同样按相对路径服务这些文件，源码只有一份。 -->
-<script src="js/config.js"></script>
-<script src="js/rng.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/theme/hct.js"></script>
-<script src="js/theme/styles.js"></script>
-<script src="js/theme/motion.js"></script>
-<script src="js/theme/theme.js"></script>
-<script src="js/theme/widgets.js"></script>
-<script src="js/world.js"></script>
-<script src="js/data.js"></script>
-<script src="js/effects.js"></script>
-<script src="js/entities.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/game.js"></script>
-<script src="js/main.js"></script>
+<script type="module" src="./src/main.js"></script>
 </body>
 </html>
