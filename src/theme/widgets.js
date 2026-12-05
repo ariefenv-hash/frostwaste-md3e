@@ -245,9 +245,11 @@
     let d = null;
     el.addEventListener('pointerdown', e => {
       e.preventDefault(); pressed = true; dragging = false;
-      FW.Audio.unlock();
+      if (FW.Audio && FW.Audio.unlock) { try { FW.Audio.unlock(); } catch (err) {} }
       d = { x0:e.clientX, rest:spring.value, v:0, lastT:performance.now(), cur:spring.value };
-      el.setPointerCapture(e.pointerId);
+      /* 合成事件 / 部分 WebView 下 setPointerCapture 会抛 InvalidPointerId；
+         不包 try 会中断整个 handler，按压态 28px 与 write() 都写不进去。 */
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
       write();
     });
     el.addEventListener('pointermove', e => {
