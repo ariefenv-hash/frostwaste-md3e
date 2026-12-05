@@ -665,7 +665,7 @@ h3 { font-size: var(--fs-title); margin: 18px 0 8px; }
 .m3-switch:hover .m3-switch-state { opacity: .08; }
 .m3-switch:focus-visible .m3-switch-state { opacity: .10; }
 .m3-switch.is-pressed .m3-switch-state { opacity: .12; }
-/* Thumb Handle：16 / 24 / 28 三态，✓ 与 ✕ 双内容图标 */
+/* Thumb Handle：真源 Md3Switch.tsx 默认带 ✓/✕ → 关闭/开启恒 24dp，仅按压 28dp */
 .m3-switch-thumb {
   position: absolute; z-index: 2; top: 50%; left: 0;
   width: var(--gw-thumb, 24px); height: var(--gw-thumb, 24px);

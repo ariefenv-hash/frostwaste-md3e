@@ -10,6 +10,8 @@
      THUMB_TRACK_GAP 6, TRACK_INSIDE_CORNER 2, STOP_INDICATOR 4,
      TRACK_HEIGHT_XSMALL 16, SMALL 24, MEDIUM 40 }
    全部尺寸、行程、图标、状态层与越界阻尼弹簧按真源，不用自绘圆点。
+   ★ Md3Switch.tsx 默认 showUncheckedIcon=true → 关闭/开启 thumb 恒 24dp（带 ✓/✕），
+     仅按压 28dp；16dp / OFF_PLAIN 是「显式关闭未选图标」的真源变体，本项目不启用。
 */
 (function () {
   const FW = (window.FW = window.FW || {});
@@ -22,6 +24,7 @@
         document.body.classList.remove('using-pointer');
     }, true);
   } catch (err) {}
+  /* SliderSpec.ts SWITCH_SPEC 逐值；H16/OFF_PLAIN 是无图标变体，保留但不启用 */
   const SPEC_SW = { TRACK_W:52, TRACK_H:32, OUTLINE:2, H16:16, H24:24, H28:28,
                     STATE:40, OFF_ICON:2, OFF_PLAIN:6, ON:22 };
   const SPEC_SL = { HANDLE_H:44, W_REST:4, W_PRESSED:2, GAP:6, INSIDE:2, STOP:4 };
@@ -35,11 +38,10 @@
   function paintSwitch(el){
     const on=el.getAttribute('aria-checked')==='true';
     const pressed=el.classList.contains('is-pressed');
-    const withIcon=el.dataset.m3ePlain!=='1';
-    // Md3Switch.tsx: targetSize / targetOffsetX / centeredOffsetX
-    const size=pressed?SPEC_SW.H28:(on||withIcon?SPEC_SW.H24:SPEC_SW.H16);
-    const offsetX=on?SPEC_SW.ON:(withIcon?SPEC_SW.OFF_ICON:SPEC_SW.OFF_PLAIN);
-    const base=on?SPEC_SW.H24:(withIcon?SPEC_SW.H24:SPEC_SW.H16);
+    // Md3Switch.tsx: targetSize / targetOffsetX / centeredOffsetX（默认带 ✕，恒 24dp）
+    const size=pressed?SPEC_SW.H28:SPEC_SW.H24;
+    const offsetX=on?SPEC_SW.ON:SPEC_SW.OFF_ICON;
+    const base=SPEC_SW.H24;
     const centered=offsetX-(size-base)*0.5;
     const stateX=centered+size*0.5-SPEC_SW.STATE*0.5;
     el.style.setProperty('--gw-thumb',size+'px');
