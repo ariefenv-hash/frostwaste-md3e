@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#006972">
+<meta name="description" content="星墟 · 轨道航志 — 按 AOSP landroid 宇宙概念二次转化的星域航志生存游戏，MD3 Expressive 扁平态界面、A17 控件与动态取色。">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23006972'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%2381D3DF'/%3E%3Cellipse cx='32' cy='32' rx='24' ry='8' fill='none' stroke='%23B9C6EA' stroke-width='2' transform='rotate(-24 32 32)'/%3E%3C/svg%3E">
+<title>星墟 · 轨道航志 · ORBITAL DRIFT · MD3 Expressive</title>
+  <script type="module" crossorigin src="./assets/index-DKxxQqEI.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/style-C-RuBQuT.css">
+</head>
+<body class="theme-dark">
+<div id="wallpaperLayer" aria-hidden="true"><div class="wp-inner"></div><div class="wp-scrim"></div></div>
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div class="topbar">
+    <div class="stat"><label>生存</label><b id="sTime">00:00</b></div>
+    <div class="stat"><label>击杀</label><b id="sKill">0</b></div>
+    <div class="stat"><label>星核</label><b id="sBoss">0</b></div>
+    <div class="stat"><label>总分</label><b id="sScore">0</b></div>
+    <div class="stat"><label>最佳</label><b id="sBest">0</b></div>
+    <div class="stat"><label>星尘</label><b id="sCrystal">0</b></div>
+    <div class="stat wave-stat"><label>下位星核 · <span id="sNextBoss">01:15</span></label>
+      <canvas id="bossWave" class="m3-wave" data-widget="wave" data-progress="0"></canvas></div>
+  </div>
+
+  <div class="bars">
+    <div class="bar"><span id="hpText">100 / 100</span><i class="fill hp" id="hpFill"></i></div>
+    <div class="bar"><span id="shText">护盾 —</span><i class="fill sh" id="shFill"></i></div>
+    <div class="bar"><span>冲刺 <b id="dashText">就绪</b></span><i class="fill dash" id="dashFill"></i></div>
+  </div>
+
+  <div id="frameHud"></div>
+  <div id="log"></div>
+
+  <div class="mmwrap">
+    <canvas id="minimap"></canvas>
+    <div class="mmcap"><span id="sBiome">猎户臂外缘</span> · <span id="sPos">0, 0</span></div>
+  </div>
+
+  <div id="conversion"></div>
+</div>
+
+<button id="settingsBtn" class="m3-fab" type="button" aria-label="打开设置与个性化" title="设置与个性化">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94a7.07 7.07 0 0 0 .05-.94 7.07 7.07 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.3 7.3 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54a7.3 7.3 0 0 0-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.74 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.07 7.07 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.42.32.66.22l2.39-.96c.5.4 1.04.72 1.62.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.58-.22 1.12-.54 1.62-.94l2.39.96c.24.1.52.02.66-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>
+</button>
+
+<div id="touch">
+  <div id="stick"><div id="stickKnob"></div></div>
+  <div class="tbtns">
+    <button id="btnDash">冲刺</button>
+    <button id="btnAsm">编排</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="overlay" class="hidden"></div>
+<div id="settingsRoot" class="hidden"></div>
+
+</body>
+</html>
