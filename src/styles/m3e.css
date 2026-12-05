@@ -694,6 +694,13 @@ h3 { font-size: var(--fs-title); margin: 18px 0 8px; }
 .m3-switch[aria-checked="true"] .m3-switch-thumb .ico-check { display: block; }
 .m3-switch-track { display: none; }   /* 空壳；thumb 已是 button 直接子元素，不再被连带隐藏 */
 [data-m3e-switch] .m3-switch-thumb { transform: translate(var(--gw-thumb-x, 2px), -50%); }
+/* widgets.js 那套开关由 FastSpatial spring 逐帧写 inline width/height/left/top；
+   若再对 width/height 叠 CSS transition，会形成「spring + CSS」双动画，
+   中间帧尺寸与 top 不同步 → 瞬时偏心。这里只留颜色过渡，几何由 spring 独占。
+   设置页 [data-m3e-switch] 仍用 --gw-thumb-x 的 transform 过渡，互不影响。 */
+[data-widget="switch"] .m3-switch-thumb {
+  transition: background-color 180ms ease, color 180ms ease;
+}
 
 /* ---------------- 部件拖拽（Pointer Events：触控 + 鼠标同一套） ----------------
    未超过 8px 阈值仍是普通点击，原 click 装配链路不变；超过才抓起来。 */
