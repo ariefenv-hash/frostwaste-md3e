@@ -113,7 +113,7 @@
     const p = byUid(inv, frame[slot]);
     const val = slot === 'n' ? (frame.cache && frame.cache.ready ? frame.cache.segments : '—') : label(p);
     const q = p ? '<i class="q" style="color:' + tierColor(p) + '">·' + tierName(p) + '</i>' : '';
-    return '<button class="slot" data-frame="' + frame.id + '" data-slot="' + slot + '"'
+    return '<button class="slot" data-act="slot" data-frame="' + frame.id + '" data-slot="' + slot + '"'
       + ' title="点击更换' + ({ c:'触发条件', e:'战斗效果', n:'触发次数' })[slot] + '">'
       + '<span>' + val + '</span>' + (slot === 'n' ? '' : q) + '</button>';
   }

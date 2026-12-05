@@ -1,6 +1,6 @@
 /* theme.js —— MD3E 主题编排层（参照 AOSP Ripple Port 内部样式语言）。
    种子 → Monet HCT 风格 → --md-sys-color 全套表面层级 → 画布色板 → 状态层涟漪。
-   近似声明：① 状态层涟漪用 CSS radial-gradient 近似 WebGL2 RippleShader（噪声/星斑未移植）；
+   基准：AOSP android-17.0.0_r1；涟漪走 ripple.js 的 RippleShader.java WebGL2 真移植（非 CSS 近似）；
    ② 「星域取色」用分块坐标哈希生成候选色，近似壁纸 QuantizerWsmeans+Score 取种；
    ③ 画布色板按 tonal palette 的 tone 取样近似 Material 表面映射，不逐像素做 HCT 混合。 */
 (function () {

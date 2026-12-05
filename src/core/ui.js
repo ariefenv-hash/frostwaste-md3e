@@ -139,7 +139,7 @@
       + game.frames.map(f => frameCard(f, game)).join('')
       + '</div><div class="col picker">'
       + '<h3>框 #' + (cur.id+1) + ' · 更换「' + slotName + '」</h3>'
-      + '<p class="hint">点击句子中任意一段可切换槽位。选中已装于别的框的部件 → 两框<b>互换</b>，绝不复制。</p>'
+      + '<p class="hint">点击句子中任意一段可切换槽位；也可<b>直接拖拽部件或已装词条</b>丢到目标槽位。选中已装于别的框的部件 → 两框<b>互换</b>，绝不复制。</p>'
       + '<div class="slot-tabs">'
       + ['c','e','n'].map(s => '<button data-act="sel-slot" data-slot="' + s + '" class="'
           + (sel.slot===s?'on':'') + '">' + ({c:'条件',e:'效果',n:'次数'})[s] + '</button>').join('')
@@ -213,7 +213,7 @@
       + '<h3>Expressive Controls · 系统开关</h3>'
       + setting('dark', '深色表面', 'surface tone 6 / 98 两套层级', s.dark)
       + setting('monochrome', 'Monochrome 单色', '三条 accent 色板 chroma 归零', s.monochrome)
-      + setting('ripple', '状态层涟漪', '450ms 入场 + 375ms 退场（CSS 近似）', s.ripple)
+      + setting('ripple', '状态层涟漪', '450ms 入场 + 375ms 退场（AOSP RippleShader WebGL2 真移植）', s.ripple)
       + setting('audio', '实时合成音效', '振荡器与噪声，不加载音频文件', !Audio.muted)
       + '<div class="theme-source">取值出处：AOSP RippleShader.java / RippleAnimationSession.java · SystemUI RippleShader.kt · '
       + 'ColorScheme.kt L158-195 · QuantizerWsmeans.java · Score.java · Contrast.java foregroundTone · '
@@ -310,7 +310,87 @@
   }
 
   function init(game) {
+    /* ---------------- 部件拖拽：抓着词条直接丢到句子槽位 ----------------
+       触控与鼠标统一 Pointer Events；未超过阈值仍是普通点击。 */
+    let suppressClick = false;
+    let drag = null;
+    const DRAG_TH = 8;
+    const slotAt = (x, y) => {
+      const el = document.elementFromPoint(x, y);
+      return el ? el.closest('.slot[data-frame][data-slot]') : null;
+    };
+    const dragCleanup = () => {
+      if (!drag) return;
+      if (drag.ghost && drag.ghost.parentNode) drag.ghost.parentNode.removeChild(drag.ghost);
+      if (drag.src) drag.src.classList.remove('is-dragging');
+      document.querySelectorAll('.slot.drag-target').forEach(s => s.classList.remove('drag-target'));
+      document.body.classList.remove('dragging-part');
+      drag = null;
+    };
+    document.addEventListener('pointerdown', e => {
+      if (e.button !== undefined && e.button !== 0) return;
+      const chip = e.target.closest('.chip[data-uid]');
+      const slot = e.target.closest('.slot[data-frame][data-slot]');
+      let uid = null, src = null, label = '';
+      if (chip) {
+        uid = chip.dataset.uid; src = chip;
+        label = (chip.querySelector('.cn') || chip).textContent.trim();
+      } else if (slot) {
+        const f = game.frames[+slot.dataset.frame];
+        uid = f ? f[slot.dataset.slot] : null;
+        if (uid) { src = slot; label = slot.textContent.trim(); }
+      }
+      if (!uid || !src || !$('overlay')) return;
+      drag = { uid, src, label, x0:e.clientX, y0:e.clientY, pid:e.pointerId,
+               active:false, ghost:null, target:null };
+    }, { passive:true });
+    document.addEventListener('pointermove', e => {
+      if (!drag || e.pointerId !== drag.pid) return;
+      const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+      if (!drag.active) {
+        if (Math.sqrt(dx*dx + dy*dy) < DRAG_TH) return;
+        drag.active = true;
+        drag.src.classList.add('is-dragging');
+        document.body.classList.add('dragging-part');
+        const g = document.createElement('div');
+        g.className = 'part-drag-ghost';
+        g.textContent = drag.label || '部件';
+        document.body.appendChild(g);
+        drag.ghost = g;
+        try { drag.src.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      if (e.cancelable) e.preventDefault();
+      if (drag.ghost) {
+        drag.ghost.style.left = (e.clientX - drag.ghost.offsetWidth / 2) + 'px';
+        drag.ghost.style.top = (e.clientY - drag.ghost.offsetHeight / 2) + 'px';
+      }
+      document.querySelectorAll('.slot.drag-target').forEach(s => s.classList.remove('drag-target'));
+      const s = slotAt(e.clientX, e.clientY);
+      if (s) s.classList.add('drag-target');
+      drag.target = s;
+    }, { passive:false });
+    document.addEventListener('pointerup', e => {
+      if (!drag || e.pointerId !== drag.pid) return;
+      const wasActive = drag.active, uid = drag.uid;
+      const s = wasActive ? (slotAt(e.clientX, e.clientY) || drag.target) : null;
+      dragCleanup();
+      if (!wasActive) return;                 // 纯点击，交回原 click 链路
+      suppressClick = true;                  // 抑制紧随的 click，避免二次装配
+      setTimeout(() => { suppressClick = false; }, 0);
+      if (!s) return;
+      const f = game.frames[+s.dataset.frame];
+      if (!f) return;
+      const r = Data.assign(game.frames, f, s.dataset.slot, uid, game.inv);
+      if (r.ok) {
+        toast(r.swapped ? '已与 框#' + (r.withFrame.id + 1) + ' 互换部件'
+                        : '已装入 框#' + (f.id + 1), r.swapped ? 'swap' : 'ok');
+        renderOverlay(game); hud(game, true);
+      } else toast(r.reason || '无法编排');
+    });
+    document.addEventListener('pointercancel', dragCleanup);
+
     document.addEventListener('click', e => {
+      if (suppressClick) return;
       const el = e.target.closest('[data-act]');
       if (!el) return;
       const act = el.dataset.act;

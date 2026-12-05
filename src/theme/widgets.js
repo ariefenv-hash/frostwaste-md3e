@@ -4,7 +4,7 @@
    ThemePicker ColorOptionIconView.kt。全部几何与弹簧常量见各段注释。
    近似声明：① 波形按 x 均匀取样近似官方弧长取段（官方亦标注线性比例修正，非逐点精确解）；
    ② 按钮组「文本布局宽保护」用 Web 端 label 实测宽近似 getTextLayoutWidth()；
-   ③ 开关状态层涟漪复用 CSS 近似（非 WebGL2 RippleShader）；
+   ③ 开关 thumb 为 button 直接子元素（track 是空壳，见 m3e.css 的 display:none）；
    ④ 圆角弹簧作用域为 Web 侧近似（源码弹簧挂于 MaterialShapeDrawable 内部）。 */
 (function () {
   const FW = (window.FW = window.FW || {});
@@ -190,6 +190,12 @@
      52×32dp 轨道 · thumb 16(未选)/24(选中)/28(按下)dp · 40dp 状态层
      travel 16→36 · 中线 26 · 拖拽死区 4px · 甩动 0.35px/ms
      松手弹簧 FastSpatial k=800 ζ=0.6（ExpressiveMotionTokens.kt L28-29）。 */
+  /* 与 src/ui/m3e-controls.js 同源的 ✓/✕ thumbContent（A17 SettingsLib） */
+
+  const SW_CHECK = '<svg class="ico-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>';
+
+  const SW_CROSS = '<svg class="ico-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.3 5.71 12 12.01 5.71 5.7 4.3 7.11l6.29 6.3-6.3 6.29 1.41 1.41 6.3-6.29 6.29 6.3 1.41-1.41-6.29-6.3 6.3-6.29z"/></svg>';
+
   function mountSwitch(el) {
     if (el._m3mounted) return;
     el._m3mounted = true;
@@ -201,7 +207,12 @@
     const spring = { value: checked ? MAX : MIN, velocity:0, target: checked ? MAX : MIN };
     el.setAttribute('role', 'switch');
     el.setAttribute('aria-checked', String(checked));
-    el.innerHTML = '<span class="m3-switch-state"></span><span class="m3-switch-track"><span class="m3-switch-thumb"></span></span>';
+    /* 原实现把 thumb 嵌在 .m3-switch-track 里，而 m3e.css 把 track 设为 display:none
+       → thumb 连带被隐藏，屏幕上只剩轨道。按同仓 m3e-controls.js 的原码把 thumb
+       提为 button 直接子元素，track 保留为空壳。 */
+    el.innerHTML = '<span class="m3-switch-track"></span>'
+      + '<span class="m3-switch-state"></span>'
+      + '<span class="m3-switch-thumb">' + SW_CHECK + SW_CROSS + '</span>';
     const thumb = el.querySelector('.m3-switch-thumb');
 
     function write() {
@@ -209,6 +220,9 @@
       thumb.style.width = thumb.style.height = size + 'px';
       thumb.style.left = (spring.value - size / 2) + 'px';
       thumb.style.top = ((TRACK_H - size) / 2) + 'px';
+      /* .m3-switch-thumb 的 transform 归 [data-m3e-switch] 专用；本实现走 left/top */
+      thumb.style.transform = 'none';
+      el.style.setProperty('--gw-state-x', (spring.value - LAYER / 2) + 'px');
       el.classList.toggle('is-checked', checked);
       el.classList.toggle('is-pressed', pressed);
       el.setAttribute('aria-checked', String(checked));

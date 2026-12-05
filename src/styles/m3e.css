@@ -673,7 +673,7 @@ h3 { font-size: var(--fs-title); margin: 18px 0 8px; }
   background: var(--md-sys-color-outline);
   color: var(--md-sys-color-surface-container-highest);
   display: grid; place-items: center;
-  transform: translate(var(--gw-thumb-x, 2px), -50%);
+  transform: none;   /* 默认走 left/top；仅 [data-m3e-switch] 用变量位移 */
   transition: width var(--m3e-dur-medium) var(--m3e-ease-spring),
               height var(--m3e-dur-medium) var(--m3e-ease-spring),
               transform var(--m3e-dur-medium) var(--m3e-ease-spring),
@@ -692,7 +692,28 @@ h3 { font-size: var(--fs-title); margin: 18px 0 8px; }
 .m3-switch[aria-checked="true"] .m3-switch-thumb .ico-x { display: none; }
 .m3-switch.is-checked .m3-switch-thumb .ico-check,
 .m3-switch[aria-checked="true"] .m3-switch-thumb .ico-check { display: block; }
-.m3-switch-track { display: none; }
+.m3-switch-track { display: none; }   /* 空壳；thumb 已是 button 直接子元素，不再被连带隐藏 */
+[data-m3e-switch] .m3-switch-thumb { transform: translate(var(--gw-thumb-x, 2px), -50%); }
+
+/* ---------------- 部件拖拽（Pointer Events：触控 + 鼠标同一套） ----------------
+   未超过 8px 阈值仍是普通点击，原 click 装配链路不变；超过才抓起来。 */
+.chip[data-uid] { touch-action: pan-y; }   /* 保留部件列表纵向滚动 */
+.chip.is-dragging, .slot.is-dragging { opacity: .42; }
+body.dragging-part { user-select: none; -webkit-user-select: none; }
+.part-drag-ghost {
+  position: fixed; z-index: 9999; pointer-events: none;
+  padding: 8px 14px; border-radius: 12px; white-space: nowrap;
+  max-width: 220px; overflow: hidden; text-overflow: ellipsis;
+  font-size: calc(13px * var(--m3e-font-scale)); font-weight: 700;
+  color: var(--md-sys-color-on-primary-container);
+  background: var(--md-sys-color-primary-container);
+  box-shadow: 0 2px 6px rgba(0,0,0,.18);
+}
+.slot.drag-target {
+  box-shadow: 0 0 0 2px var(--md-sys-color-primary);
+  background: var(--md-sys-color-primary-container);
+  border-radius: var(--r-xs);
+}
 
 .m3-slider-wrap { position: relative; display: grid; gap: 4px; width: 100%; min-width: 150px; }
 .m3-slider-label {
