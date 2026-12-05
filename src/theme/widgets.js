@@ -187,8 +187,12 @@
   }
 
   /* ============ 3. AOSP MaterialSwitch ============
-     52×32dp 轨道 · thumb 16(未选)/24(选中)/28(按下)dp · 40dp 状态层
-     travel 16→36 · 中线 26 · 拖拽死区 4px · 甩动 0.35px/ms
+     真源：MDC-Android 1.14.0 materialswitch/res/values/tokens.xml（track 52×32）、
+     graphite-workshop-v3/src/components/md3/Md3Switch.tsx（默认 showUncheckedIcon=true）、
+     src/aosp/SliderSpec.ts（UNSELECTED_HANDLE_WITH_ICON 24 / SELECTED 24 / PRESSED 28）。
+     ★ 关闭态与开启态 thumb 恒 24dp（带 ✓/✕），只有按压 28dp；
+       真源的 16dp 仅用于「显式不显示未选图标」的变体，本项目不启用，不得自造分支。
+     travel 16→36（圆心，= offset 2/22 + 描边2 + 半径12）· 中线 26 · 死区 4px · 甩动 0.35px/ms
      松手弹簧 FastSpatial k=800 ζ=0.6（ExpressiveMotionTokens.kt L28-29）。 */
   /* 与 src/ui/m3e-controls.js 同源的 ✓/✕ thumbContent（A17 SettingsLib） */
 
@@ -218,7 +222,8 @@
     const thumb = el.querySelector('.m3-switch-thumb');
 
     function write() {
-      const size = pressed ? 28 : (checked || el.dataset.icon === 'true' ? 24 : 16);
+      /* 真源恒定：默认带 ✕ 图标 → 关闭/开启都是 24dp，不随 checked 变化 */
+      const size = pressed ? 28 : 24;
       thumb.style.width = thumb.style.height = size + 'px';
       thumb.style.left = (spring.value - size / 2 - OUTLINE) + 'px';
       thumb.style.top = ((TRACK_H - size) / 2 - OUTLINE) + 'px';
