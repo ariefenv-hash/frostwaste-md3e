@@ -104,6 +104,7 @@
     const owner = Data.ownerText(game.frames, p.uid);
     const owned = owner !== '库存';
     return '<button class="chip ' + (owned ? 'owned' : '') + '" data-act="' + act + '" data-uid="' + p.uid + '">'
+      + '<span class="chip-grip" aria-hidden="true">⠿</span>'
       + '<span class="cn" style="color:' + Data.tierColor(p) + '">' + esc(Data.label(p)) + '</span>'
       + '<span class="cq">' + esc(Data.tierName(p)) + ' · q' + CFG.tier(p.tier).q.toFixed(2) + '</span>'
       + '<span class="co">' + (owned ? '已装于 ' + owner + '（点击交换）' : '库存 · ' + Data.costOf(p) + ' 星尘') + '</span>'
@@ -139,7 +140,7 @@
       + game.frames.map(f => frameCard(f, game)).join('')
       + '</div><div class="col picker">'
       + '<h3>框 #' + (cur.id+1) + ' · 更换「' + slotName + '」</h3>'
-      + '<p class="hint">点击句子中任意一段可切换槽位；也可<b>直接拖拽部件或已装词条</b>丢到目标槽位。选中已装于别的框的部件 → 两框<b>互换</b>，绝不复制。</p>'
+      + '<p class="hint">点击句子中任意一段可切换槽位；也可<b>直接拖拽部件 / 按住 ⠿ 把手</b>丢到目标槽位。选中已装于别的框的部件 → 两框<b>互换</b>，绝不复制。</p>'
       + '<div class="slot-tabs">'
       + ['c','e','n'].map(s => '<button data-act="sel-slot" data-slot="' + s + '" class="'
           + (sel.slot===s?'on':'') + '">' + ({c:'条件',e:'效果',n:'次数'})[s] + '</button>').join('')
@@ -319,8 +320,20 @@
       const el = document.elementFromPoint(x, y);
       return el ? el.closest('.slot[data-frame][data-slot]') : null;
     };
+    /* 拖拽中靠近滚动容器上下边缘时自动滚，让上方句子槽位进入视野 */
+    function autoScroll() {
+      if (!drag || !drag.active) { if (drag) drag.autoRaf = 0; return; }
+      const sc = drag.scroller;
+      if (sc && sc.scrollHeight > sc.clientHeight + 1) {
+        const r = sc.getBoundingClientRect(), EDGE = 76, y = drag.lastY;
+        if (y < r.top + EDGE) sc.scrollTop -= Math.min(20, (r.top + EDGE - y) * 0.4);
+        else if (y > r.bottom - EDGE) sc.scrollTop += Math.min(20, (y - (r.bottom - EDGE)) * 0.4);
+      }
+      drag.autoRaf = requestAnimationFrame(autoScroll);
+    }
     const dragCleanup = () => {
       if (!drag) return;
+      if (drag.autoRaf) cancelAnimationFrame(drag.autoRaf);
       if (drag.ghost && drag.ghost.parentNode) drag.ghost.parentNode.removeChild(drag.ghost);
       if (drag.src) drag.src.classList.remove('is-dragging');
       document.querySelectorAll('.slot.drag-target').forEach(s => s.classList.remove('drag-target'));
@@ -329,7 +342,8 @@
     };
     document.addEventListener('pointerdown', e => {
       if (e.button !== undefined && e.button !== 0) return;
-      const chip = e.target.closest('.chip[data-uid]');
+      const grip = e.target.closest('.chip-grip');
+      const chip = grip ? grip.closest('.chip[data-uid]') : e.target.closest('.chip[data-uid]');
       const slot = e.target.closest('.slot[data-frame][data-slot]');
       let uid = null, src = null, label = '';
       if (chip) {
@@ -342,13 +356,16 @@
       }
       if (!uid || !src || !$('overlay')) return;
       drag = { uid, src, label, x0:e.clientX, y0:e.clientY, pid:e.pointerId,
+               fromGrip:!!grip, lastY:e.clientY, autoRaf:0,
+               scroller:(src.closest('.panel') || document.scrollingElement),
                active:false, ghost:null, target:null };
     }, { passive:true });
     document.addEventListener('pointermove', e => {
       if (!drag || e.pointerId !== drag.pid) return;
       const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+      drag.lastY = e.clientY;
       if (!drag.active) {
-        if (Math.sqrt(dx*dx + dy*dy) < DRAG_TH) return;
+        if (Math.sqrt(dx*dx + dy*dy) < (drag.fromGrip ? 3 : DRAG_TH)) return;
         drag.active = true;
         drag.src.classList.add('is-dragging');
         document.body.classList.add('dragging-part');
@@ -358,6 +375,7 @@
         document.body.appendChild(g);
         drag.ghost = g;
         try { drag.src.setPointerCapture(e.pointerId); } catch (err) {}
+        drag.autoRaf = requestAnimationFrame(autoScroll);
       }
       if (e.cancelable) e.preventDefault();
       if (drag.ghost) {

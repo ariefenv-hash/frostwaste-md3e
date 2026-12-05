@@ -697,7 +697,13 @@ h3 { font-size: var(--fs-title); margin: 18px 0 8px; }
 
 /* ---------------- 部件拖拽（Pointer Events：触控 + 鼠标同一套） ----------------
    未超过 8px 阈值仍是普通点击，原 click 装配链路不变；超过才抓起来。 */
-.chip[data-uid] { touch-action: pan-y; }   /* 保留部件列表纵向滚动 */
+.chip[data-uid] { touch-action: pan-y; position: relative; padding-right: 38px; }  /* 保留列表纵向滚动 */
+.chip-grip {                       /* 触控专用把手：touch-action:none，浏览器不抢手势 */
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  width: 32px; height: 32px; display: grid; place-items: center;
+  touch-action: none; font-size: 15px; line-height: 1; opacity: .55;
+  color: var(--md-sys-color-on-surface-variant);
+}
 .chip.is-dragging, .slot.is-dragging { opacity: .42; }
 body.dragging-part { user-select: none; -webkit-user-select: none; }
 .part-drag-ghost {
