@@ -199,7 +199,9 @@
   function mountSwitch(el) {
     if (el._m3mounted) return;
     el._m3mounted = true;
-    const TRACK_W = 52, TRACK_H = 32, LAYER = 40;
+    const TRACK_W = 52, TRACK_H = 32, LAYER = 40, OUTLINE = 2;
+    /* .m3-switch 有 2px 描边；absolute 子的 top/left 相对 padding box（描边内侧），
+       按 border box 直接写值会让 thumb 与 halo 整体偏右/偏下 2px。统一扣掉 OUTLINE。 */
     const MIN = TRACK_H / 2, MAX = TRACK_W - TRACK_H / 2, MID = (MIN + MAX) / 2;
     const DEAD = 4, FLING = 0.35;
     let checked = el.dataset.checked === 'true';
@@ -218,11 +220,11 @@
     function write() {
       const size = pressed ? 28 : (checked || el.dataset.icon === 'true' ? 24 : 16);
       thumb.style.width = thumb.style.height = size + 'px';
-      thumb.style.left = (spring.value - size / 2) + 'px';
-      thumb.style.top = ((TRACK_H - size) / 2) + 'px';
+      thumb.style.left = (spring.value - size / 2 - OUTLINE) + 'px';
+      thumb.style.top = ((TRACK_H - size) / 2 - OUTLINE) + 'px';
       /* .m3-switch-thumb 的 transform 归 [data-m3e-switch] 专用；本实现走 left/top */
       thumb.style.transform = 'none';
-      el.style.setProperty('--gw-state-x', (spring.value - LAYER / 2) + 'px');
+      el.style.setProperty('--gw-state-x', (spring.value - LAYER / 2 - OUTLINE) + 'px');
       el.classList.toggle('is-checked', checked);
       el.classList.toggle('is-pressed', pressed);
       el.setAttribute('aria-checked', String(checked));
